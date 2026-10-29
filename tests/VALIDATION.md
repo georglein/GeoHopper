@@ -1,6 +1,6 @@
 # Validation scope
 
-The release build runs 312 automated assertions covering geometry/material validation,
+The release build runs 334 automated assertions covering geometry/material validation,
 analysis phases, encrypted Input/Output protocol handling, sampled results and numerical
 metrics. Icon dimensions and embedded resource presence are also checked during build.
 
@@ -112,3 +112,13 @@ fixed-path calculation and rejection of an earlier receipt after rebuilding to t
 The protocol double confirms command sequences, not native filesystem overwrite semantics.
 Native replacement, Calculate/result continuity and saved-GH port migration remain pending.
 See docs/SAVE-MODES-TEST.md for the interactive acceptance sequence.
+
+## Optimization WP1: automatic Build (0.10.0.0)
+
+Adds 22 deterministic trigger-policy assertions with a simulated monotonic clock.
+Coverage includes manual edges, automatic entry, slider debounce, unchanged snapshots,
+latest-input replacement during busy builds, mode changes, invalidation and failure pause.
+The full protocol suite remains in place; all 23 existing icons are retained.
+These tests do not exercise the live GH scheduler, saved-document migration or PLAXIS UI.
+See docs/WP1-AUTOMATIC-BUILD-TEST.md for required interactive acceptance. Calculate and
+result readers remain manual; this is not an Octopus-compatible evaluation handshake yet.

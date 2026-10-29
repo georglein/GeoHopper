@@ -84,10 +84,47 @@ internal static class ModelProbe
         Reject("Nonlocal server rejected",()=>new ConnectionData("example.com",10000,"abcd"));
     }
 
+    /// <summary>Exercises debounce, mode transitions and busy/failure behavior without real-time sleeps.</summary>
+    private static void TriggerTests()
+    {
+        var t=new BuildTrigger();
+        t.Observe(false,"A",false,false,0); Check("Manual idle never starts",!t.Start && t.WaitMilliseconds==0);
+        t.Observe(false,"A",true,false,1); Check("Manual rising edge starts",t.Start);
+        t.Observe(false,"A",true,false,2); Check("Held button does not repeat",!t.Start);
+        t.Observe(false,"B",false,false,3); Check("Manual changes do not build",!t.Start);
+        t.Observe(true,"A",false,false,100); Check("Entering Automatic schedules current snapshot",!t.Start && t.WaitMilliseconds==500);
+        t.Observe(true,"A",true,false,300); Check("Automatic ignores button and preserves deadline",!t.Start && t.WaitMilliseconds==300);
+        t.Observe(true,"B",false,false,400); Check("Slider change restarts debounce",t.WaitMilliseconds==500);
+        t.Observe(true,"B",false,false,900); Check("Latest stable slider snapshot starts",t.Start);
+        t.Observe(true,"B",false,false,1000); Check("Completed or failed unchanged attempt never loops",!t.Start && t.WaitMilliseconds==0);
+        t.Observe(true,"C",false,true,1100); Check("Busy build never overlaps",!t.Start && t.WaitMilliseconds==0);
+        t.Observe(true,"D",false,true,1200);
+        t.Observe(true,"D",false,false,1500); Check("Latest busy change waits remaining debounce",!t.Start && t.WaitMilliseconds==200);
+        t.Observe(true,"D",false,false,1700); Check("Latest busy change starts after completion",t.Start);
+        t.Observe(true,"E",false,true,1800);
+        t.Observe(false,"E",false,true,1900);
+        t.Observe(false,"E",false,false,2400); Check("Manual switch cancels pending automatic build",!t.Start);
+        t.Observe(true,"E",false,false,2500);
+        t.Observe(true,"E",false,false,3000); Check("Rearming Automatic permits explicit retry",t.Start);
+        t.Observe(false,"E",false,true,3100);
+        t.Observe(true,"E",false,true,3200);
+        t.Observe(true,"E",false,false,3800); Check("Mode toggle while busy does not duplicate running snapshot",!t.Start);
+        t.Observe(true,"F",false,false,3900); t.Invalidate();
+        t.Observe(true,"F",false,false,5000); Check("Invalidated pending inputs need fresh debounce",!t.Start && t.WaitMilliseconds==500);
+        t.Observe(true,"F",false,false,5500); Check("Valid inputs resume after invalidation",t.Start);
+        t.Invalidate(); t.Observe(true,"F",false,false,6000); Check("Invalidation does not retry unchanged attempted key",!t.Start);
+        t.PauseAfterFailure();
+        t.Observe(true,"G",false,false,7000); Check("Failed build blocks queued automatic changes",t.Paused && !t.Start && t.WaitMilliseconds==0);
+        t.Observe(false,"G",false,false,7100); t.Observe(true,"G",false,false,7200);
+        t.Observe(true,"G",false,false,7700); Check("Explicit mode rearm clears failure pause",!t.Paused && t.Start);
+        Check("Modes are case insensitive",BuildTrigger.IsAutomatic(" automatic ") && !BuildTrigger.IsAutomatic("MANUAL"));
+        Reject("Unknown trigger mode rejected",()=>BuildTrigger.IsAutomatic("Auto maybe"));
+    }
+
     /// <summary>Runs local assertions with no arguments or transfers a fixed model to a test server.</summary>
     public static int Main(string[] args)
     {
-        if(args.Length==0) { CoreTests(); return 0; }
+        if(args.Length==0) { CoreTests(); TriggerTests(); return 0; }
         Console.InputEncoding=new System.Text.UTF8Encoding(false);
         string password=Console.ReadLine();
         var model=new ModelData("Demo",new[]{

@@ -69,6 +69,14 @@ Save mode and normalized base filename participate in the component result finge
 
 HTTP work runs off the Rhino UI thread. Progress/completion is dispatched to Rhino and
 schedules a Grasshopper solution. Buttons do not continuously submit work.
+BuildTrigger is a UI-thread-only state machine driven by a monotonic clock. It consumes
+manual rising edges or debounced automatic fingerprints, marks attempts before execution,
+and keeps only the latest observed key while busy. Scheduled callbacks only expire the
+component, never capture model snapshots for execution. Completion reevaluates current
+inputs. Mode changes discard pending automatic work; native operations already submitted
+continue. Failure pauses automatic follow-up until explicit mode rearming.
+Document removal invalidates callback lifetime tokens. New Mode defaults to Manual.
+Automatic mode is interactive latest-input behavior, not a lossless optimization queue.
 A fingerprint prevents showing old results for changed inputs. The prototype does not
 queue optimization jobs, cancel builds or lock out other applications using PLAXIS.
 One Rhino process owns its own port-lock registry.

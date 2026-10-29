@@ -102,3 +102,16 @@ migration acceptance remain pending; see docs/SAVE-MODES-TEST.md.
 Build passed all 312 assertions and validated all 23 embedded icons. Installed 0.9.0.0
 with Rhino closed. Previous plugin binaries: artifacts/backups/20261029-082456-629.
 This deployment backup is separate from PLAXIS models. No GitHub push performed.
+
+## Optimization WP1: automatic Build (0.10.0.0)
+
+Checkpoint: f8f6ea0. Branch: codex/automatic-build-wp1.
+No new components. Build Model appends Mode, default Manual, with Automatic debounce
+of 500 ms. Latest-input scheduling is serial, drops obsolete waiting variants, and pauses
+after a failed build. Manual retains its explicit rising-edge button behavior.
+Callbacks are guarded against removal/locking; native in-flight commands are not cancelled.
+Calculate and all result readers remain manual until WP2. Octopus synchronization is WP3.
+Native acceptance is pending; use docs/WP1-AUTOMATIC-BUILD-TEST.md with the gravity-wall demo.
+Build passed all 334 assertions and validated 23 embedded icons. Installed 0.10.0.0
+with Rhino closed; previous plugin binaries: artifacts/backups/20261029-103129-352.
+No GitHub push performed. Interactive acceptance remains pending.

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0.0
+
+- Append Manual/Automatic Mode to Build Model; preserve existing ports and GUID.
+- Debounce automatic input changes for 500 ms and retain only the newest pending model.
+- Suppress duplicate starts, stale results and automatic retry loops after failure.
+- Guard scheduled callbacks against document removal and component locking.
+- Keep Calculate and result readers manual; optimizer synchronization is a later work package.
+- Add deterministic trigger-policy tests and a gravity-wall acceptance guide.
+
 ## 0.9.0.0
 
 - Append Save mode and Base filename to Build Model, preserving its GUID and port indexes.

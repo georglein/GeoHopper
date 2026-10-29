@@ -175,6 +175,7 @@ Category: Model. Nickname: Build.
 | Build | false | Button; one transfer on its rising edge |
 | Save mode | New file | New file or Replace file (case-insensitive) |
 | Base filename | empty | Filename only; empty uses Model ID; optional .p2dx suffix |
+| Mode | Manual | Manual: rising Build button; Automatic: changed valid inputs after 500 ms |
 
 | Output | Meaning |
 |---|---|
@@ -184,6 +185,18 @@ Category: Model. Nickname: Build.
 | Backup file | Deprecated compatibility output; always empty |
 | Error | Failure diagnostic |
 | Built model | Appended transient receipt for Calculate; empty without an analysis |
+
+In 0.10.0.0, Mode is appended after Base filename. Manual remains the default.
+Automatic ignores the Build button and evaluates the current snapshot once on entry.
+Changes to model contents, connection or save settings restart a 500 ms debounce period.
+Unchanged solves do not repeat a build. During an active build, only the latest inputs
+are retained for the next build; in-flight native commands are not cancelled.
+Switching to Manual discards pending automatic work but lets an active build finish.
+After a build failure, Automatic pauses even if newer inputs are waiting. Inspect PLAXIS
+and rearm via Manual then Automatic; no automatic retries are performed.
+Automatic is persisted through the Mode input: reopening an enabled document may build.
+This is an interactive latest-input workflow, not an Octopus evaluation handshake.
+Calculate and result readers remain manual in this work package.
 
 Before the first build, deliberately open a new dedicated PLAXIS Input project and set
 its **Title** to **GeoHopper:<Model ID>**, e.g. GeoHopper:WallDemo. Do not mark a valuable
