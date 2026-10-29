@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0.0
+
+- Append Save mode and Base filename to Build Model, preserving its GUID and port indexes.
+- New file retains unique UTC timestamp/random filenames; Replace file saves to a fixed target.
+- Validate filenames and modes before contacting PLAXIS; include save settings in result validity.
+- Remove automatic pre-build saves and `_before` model backups in both modes.
+  The legacy Backup file output stays empty for existing GH definitions.
+- Add regression coverage and an interactive save-mode acceptance guide.
+  Native overwrite and saved-GH migration checks remain pending.
+
 ## 0.8.0.1
 
 - Read listable structural result handles through the native count/sublist API.

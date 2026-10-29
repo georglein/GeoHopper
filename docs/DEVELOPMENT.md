@@ -15,7 +15,7 @@ Grasshopper and PLAXIS files in a separate workspace outside that repository, fo
 
 - C:\Dev\GeoHopper: source, documentation, automated tests and the loaded dist release.
 - C:\GeoHopper-Work\WallDemo\Grasshopper: private GH definitions and Rhino geometry.
-- C:\GeoHopper-Work\WallDemo\PLAXIS: generated models, calculation data and run backups.
+- C:\GeoHopper-Work\WallDemo\PLAXIS: generated models and calculation data.
 
 These are example locations, not folders automatically created or moved by the plugin.
 Set Build Model's Folder input to the intended private PLAXIS directory. Existing GH
@@ -109,7 +109,7 @@ as a permanent model identity.
 Saved GH definitions can contain panel values. Strip passwords before committing examples.
 Use the user's live PLAXIS project only for explicitly scoped operations. Connection tests
 are read-only; model construction requires the explicit Build action and a deliberately
-marked dedicated PLAXIS project. See docs/COMPONENTS.md for the replacement/backup contract.
+marked dedicated PLAXIS project. See docs/COMPONENTS.md for the save-mode contract.
 
 ## Later project tooling
 

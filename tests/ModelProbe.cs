@@ -94,7 +94,7 @@ internal static class ModelProbe
             new RegionData("Wall",Box(0,0,2,4),Concrete()),
             new RegionData("Ground",Box(2,0,4,4),new MaterialData("Soil",true,20e6,.3,18000,20000,5000,Math.PI/6,0,0))
         },0);
-        var result=ModelBuilder.BuildAsync(model,new ConnectionData("127.0.0.1",Int32.Parse(args[0]),password),args[1],message=>{}).GetAwaiter().GetResult();
+        var result=ModelBuilder.BuildAsync(model,new ConnectionData("127.0.0.1",Int32.Parse(args[0]),password),args[1],message=>{},args.Length>2?args[2]:"New file",args.Length>3?args[3]:"").GetAwaiter().GetResult();
         Console.WriteLine(new JavaScriptSerializer().Serialize(new{
             result.Success,result.Error,result.ProjectFile,result.BackupFile,result.Summary
         }));

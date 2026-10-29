@@ -1,6 +1,6 @@
 # Validation scope
 
-The release build runs 296 automated assertions covering geometry/material validation,
+The release build runs 312 automated assertions covering geometry/material validation,
 analysis phases, encrypted Input/Output protocol handling, sampled results and numerical
 metrics. Icon dimensions and embedded resource presence are also checked during build.
 
@@ -102,3 +102,13 @@ late nonnumeric values. Native end-to-end acceptance of this compatibility fix i
 After installing 0.8.0.1, the maintainer reported the demo working in Grasshopper.
 This records an initial live workflow check, not a completed quantitative comparison
 of every structural result or an independent engineering validation.
+
+## Build save modes (0.9.0.0)
+
+The suite covers unique filenames, custom names and optional extensions, fixed targets
+with or without an existing file, rejection of invalid modes/names before HTTP, no
+pre-build save, and final-save failure without a completed path. Analysis checks cover
+fixed-path calculation and rejection of an earlier receipt after rebuilding to that same path.
+The protocol double confirms command sequences, not native filesystem overwrite semantics.
+Native replacement, Calculate/result continuity and saved-GH port migration remain pending.
+See docs/SAVE-MODES-TEST.md for the interactive acceptance sequence.

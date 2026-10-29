@@ -89,3 +89,16 @@ The maintainer reported the 0.8.0.1 demo workflow working in the joint Grasshopp
 Detailed numerical comparisons and engineering validation are not documented as complete.
 The maintainer authorized publishing plugin source, icons, tests and documentation to
 GitHub. Private GH/Rhino/PLAXIS models remain excluded; example folders are placeholders.
+
+## Build save modes (0.9.0.0)
+
+Checkpoint: 45fa60f. Branch: codex/build-save-modes.
+Build Model appends Save mode and Base filename. New file generates a unique UTC/random
+path; Replace file uses the selected fixed target. Neither creates pre-build model backups.
+Existing GUIDs and port indexes remain unchanged; Backup file stays empty.
+Regression coverage includes invalid filenames/modes, save failures, fixed-path calculation
+and stale receipt rejection after a same-path rebuild. Native overwrite and saved-GH
+migration acceptance remain pending; see docs/SAVE-MODES-TEST.md.
+Build passed all 312 assertions and validated all 23 embedded icons. Installed 0.9.0.0
+with Rhino closed. Previous plugin binaries: artifacts/backups/20261029-082456-629.
+This deployment backup is separate from PLAXIS models. No GitHub push performed.

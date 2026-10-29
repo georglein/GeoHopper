@@ -16,7 +16,7 @@ HTTP request/response bodies still use JSON as the protocol format.
 - ModelData: immutable, Rhino-independent material, region and model snapshots in SI units.
 - Geometry2D: polygon validation, triangulation and positive-area overlap detection.
 - BuildComponent: explicit button, progress, input fingerprints and UI scheduling.
-- ModelBuilder: project ownership check, backup, reset, command sequencing and saved run paths.
+- ModelBuilder: project ownership check, save policy, reset, command sequencing and saved run paths.
 - PlaxisClient: encrypted transport and the public read-only connection probe.
 - AnalysisData: immutable contacts, line forces, phase snapshots and mesh controls.
 - AnalysisComponents: data editors and straight-curve conversion.
@@ -33,10 +33,11 @@ model class exists. This foundation can also describe other 2D continuum models.
 ## Transfer lifecycle
 
 1. Validate definitions locally without contacting PLAXIS.
-2. Capture an immutable model/connection/folder snapshot on a rising Build edge.
+2. Capture an immutable model/connection/folder/save-policy snapshot on a rising Build edge.
 3. Acquire the in-process lock for that local port.
 4. Read Project.Title and require the deliberate GeoHopper:<model ID> marker.
-5. Save a uniquely named backup, then create a fresh project.
+5. Resolve a unique New file path or fixed Replace file path, then create a fresh project.
+   Do not pre-save the old in-memory model or create model backups.
 6. Configure m/N/s, plane strain and 15-Noded elements explicitly.
 7. Initialize contour bounds, create materials and non-overlapping polygons.
 8. Select returned objects by type; assign each returned Soil GUID its material GUID.
@@ -59,7 +60,10 @@ model class exists. This foundation can also describe other 2D continuum models.
 Returned GUIDs are temporary handles, never durable model identities.
 A failed native command stops the sequence. No automatic write retries are allowed.
 PLAXIS operations are not transactional; after a failure the current project can be partial.
-Backups are recovery artifacts, not an automatic rollback mechanism.
+There is no automatic model backup or rollback. Replace file explicitly authorizes
+overwriting its fixed target. The project-title guard still protects the open Input model.
+The legacy BackupFile field remains empty for GH output compatibility.
+Save mode and normalized base filename participate in the component result fingerprint.
 
 ## UI and data lifetime
 

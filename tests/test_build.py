@@ -94,13 +94,13 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
-def run(port, folder, **options):
+def run(port, folder, save_mode="New file", filename="", **options):
     """Reset mock state and invoke the actual compiled production builder."""
     state.clear()
     state.update(title="GeoHopper:Demo", materials=[], regions=[])
     state.update(options)
     observed.clear()
-    completed = subprocess.run([str(PROBE), str(port), folder],
+    completed = subprocess.run([str(PROBE), str(port), folder, save_mode, filename],
                                input=(PASSWORD + "\n").encode(), capture_output=True, timeout=20)
     return json.loads(completed.stdout.decode("utf-8-sig"))
 
@@ -126,9 +126,9 @@ if __name__ == "__main__":
             r = run(server.server_port, folder)
             first_path = r["ProjectFile"]
             cmd = commands()
-            check("Encrypted full build completes", r["Success"] and r["BackupFile"] and first_path)
-            check("Backup precedes new project", observed[2][0] == "/commands" and cmd[0].startswith("save ") and observed[3][0] == "/environment")
-            check("Explicit SI units and plane strain before geometry", '"UnitForce" "N"' in cmd[1] and '"UnitLength" "m"' in cmd[1] and '"Plane strain"' in cmd[1])
+            check("Encrypted full build completes", r["Success"] and not r["BackupFile"] and first_path)
+            check("No pre-build save or backup", observed[2][0] == "/environment" and sum(c.startswith("save ") for c in cmd) == 1 and not any("_before" in c for c in cmd))
+            check("Explicit SI units and plane strain before geometry", '"UnitForce" "N"' in cmd[0] and '"UnitLength" "m"' in cmd[0] and '"Plane strain"' in cmd[0])
             check("Distinct materials created", len(state["materials"]) == 2)
             assignments = [c.split()[1:] for c in cmd if c.startswith("setmaterial ")]
             check("Assignments use returned Soil GUIDs and matching materials",
@@ -138,14 +138,14 @@ if __name__ == "__main__":
             r = run(server.server_port, folder)
             check("Repeat build uses fresh project and unique output", r["Success"] and r["ProjectFile"] != first_path and sum(p == "/environment" for p, _ in observed) == 1)
             r = run(server.server_port, folder, fail="save")
-            check("Failed backup prevents reset and reports no backup file", not r["Success"] and not r["BackupFile"] and all(p != "/environment" for p, _ in observed))
+            check("Failed final save reports no completed model or backup", not r["Success"] and not r["BackupFile"] and not r["ProjectFile"] and commands()[-1].startswith("save "))
             check("Native feedback diagnostic retained", "Controlled test failure" in r["Error"])
             r = run(server.server_port, folder, missing_feedback=True)
-            check("Missing feedback is a protocol error and prevents reset",
-                  not r["Success"] and "feedback" in r["Error"] and all(p != "/environment" for p, _ in observed))
+            check("Missing feedback is a protocol error and stops transfer",
+                  not r["Success"] and "feedback" in r["Error"] and len(commands()) == 1)
             r = run(server.server_port, folder, fail="setmaterial")
-            check("Rejected command stops transfer and preserves backup reference",
-                  not r["Success"] and not r["ProjectFile"] and r["BackupFile"] and commands()[-1].startswith("setmaterial "))
+            check("Rejected command stops transfer without backup",
+                  not r["Success"] and not r["ProjectFile"] and not r["BackupFile"] and commands()[-1].startswith("setmaterial "))
             r = run(server.server_port, folder, missing_soil=True)
             check("Ambiguous creation cannot silently assign wrong object", not r["Success"] and not any(c.startswith("setmaterial ") for c in commands()))
             r = run(server.server_port, folder, environment_mode="text")
@@ -155,7 +155,25 @@ if __name__ == "__main__":
             r = run(server.server_port, folder, environment_mode="bad_json")
             check("Malformed JSON environment response stops build with stage diagnostic",
                   not r["Success"] and "environment" in r["Error"] and
-                  "Creating new project" in r["Error"] and len(commands()) == 1)
+                  "Creating new project" in r["Error"] and len(commands()) == 0)
+            r = run(server.server_port, folder, filename="My wall.P2DX")
+            import re
+            check("Custom new filename has one extension, UTC timestamp and random suffix",
+                  r["Success"] and re.fullmatch(r"My wall_\d{8}_\d{6}_\d{3}_[0-9a-f]{8}\.p2dx", Path(r["ProjectFile"]).name))
+            fixed = str(Path(folder) / "My wall.p2dx")
+            r = run(server.server_port, folder, save_mode="Replace file", filename="My wall")
+            check("Replace creates fixed target when absent", r["Success"] and r["ProjectFile"] == fixed and not r["BackupFile"])
+            Path(fixed).write_text("Existing test target")
+            r = run(server.server_port, folder, save_mode="replace FILE", filename="My wall.p2dx")
+            check("Replace reuses existing fixed target without pre-save or backup",
+                  r["Success"] and r["ProjectFile"] == fixed and sum(c.startswith("save ") for c in commands()) == 1 and not r["BackupFile"])
+            r = run(server.server_port, folder, save_mode="Replace file")
+            check("Empty filename defaults to model ID", r["Success"] and Path(r["ProjectFile"]).name == "Demo.p2dx")
+            r = run(server.server_port, folder, save_mode="invalid")
+            check("Invalid save mode rejected before HTTP", not r["Success"] and not observed)
+            for name in ["../wall", "C:\\wall", "wall/part", "CON", "lpt1.txt", "wall.", "wall ", 'wall"x', ".p2dx"]:
+                r = run(server.server_port, folder, filename=name)
+                check("Invalid filename rejected before HTTP: " + repr(name), not r["Success"] and not observed)
             r = run(server.server_port, "relative-folder")
             check("Relative output folder rejected before HTTP", not r["Success"] and not observed)
     finally:

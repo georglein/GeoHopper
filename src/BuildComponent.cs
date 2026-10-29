@@ -19,9 +19,13 @@ namespace GeoHopper
         {
             p.AddGenericParameter("Model","Model","Validated Model output",GH_ParamAccess.item);
             p.AddGenericParameter("Connection","Connection","Connection settings from GeoHopper Connection",GH_ParamAccess.item);
-            p.AddTextParameter("Folder","Folder","Absolute folder for saved models and pre-build backups",GH_ParamAccess.item,
+            p.AddTextParameter("Folder","Folder","Absolute folder for saved models",GH_ParamAccess.item,
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"GeoHopper","Runs"));
-            p.AddBooleanParameter("Build","Build","Button: save the marked project and rebuild once",GH_ParamAccess.item,false);
+            p.AddBooleanParameter("Build","Build","Button: rebuild the marked project once; no pre-build backup",GH_ParamAccess.item,false);
+            p.AddTextParameter("Save mode","Save mode","New file: unique run path. Replace file: overwrite the fixed target without backup.",GH_ParamAccess.item,"New file");
+            p[4].Optional=true;
+            p.AddTextParameter("Base filename","Filename","Filename only, optional .p2dx extension. Empty uses Model ID.",GH_ParamAccess.item,"");
+            p[5].Optional=true;
         }
         /// <inheritdoc/>
         protected override void RegisterOutputParams(GH_OutputParamManager p)
@@ -29,7 +33,7 @@ namespace GeoHopper
             p.AddBooleanParameter("Success","Success","Last build succeeded for these exact inputs",GH_ParamAccess.item);
             p.AddTextParameter("Info","Info","Progress, semantic object map or stale-result notice",GH_ParamAccess.item);
             p.AddTextParameter("Project file","Project","Completed PLAXIS model path; empty after failure",GH_ParamAccess.item);
-            p.AddTextParameter("Backup file","Backup","Pre-build backup path",GH_ParamAccess.item);
+            p.AddTextParameter("Backup file","Backup","Deprecated: always empty; no automatic model backups",GH_ParamAccess.item);
             p.AddTextParameter("Error","Error","English failure diagnostic",GH_ParamAccess.item);
             p.AddGenericParameter("Built model","Built","Transient analysis receipt for Calculate; empty for geometry-only models",GH_ParamAccess.item);
         }
@@ -42,7 +46,10 @@ namespace GeoHopper
                 bool rising=trigger&&!previousTrigger; previousTrigger=trigger;
                 var model=Read<ModelData>(data,0); var connection=Read<ConnectionData>(data,1);
                 string folder=""; if(!data.GetData(2,ref folder)) return;
-                string key=Rules.Hash(model.Fingerprint+"|"+connection.Fingerprint+"|"+folder);
+                string saveMode="New file", baseFilename="";
+                data.GetData(4,ref saveMode); data.GetData(5,ref baseFilename);
+                var save=new ModelSaveOptions(saveMode,baseFilename,model.Id);
+                string key=Rules.Hash(model.Fingerprint+"|"+connection.Fingerprint+"|"+folder+"|"+save.Mode+"|"+save.BaseFilename);
                 if(rising&&!busy)
                 {
                     var doc=OnPingDocument(); if(doc==null) return;
@@ -55,7 +62,7 @@ namespace GeoHopper
                             currentStatus=message;
                             doc.ScheduleSolution(20,delegate(GH_Document d) { ExpireSolution(false); });
                         });
-                        var completed=await ModelBuilder.BuildAsync(model,connection,folder,progress).ConfigureAwait(false);
+                        var completed=await ModelBuilder.BuildAsync(model,connection,folder,progress,save.Mode,save.BaseFilename).ConfigureAwait(false);
                         RhinoApp.InvokeOnUiThread((Action)delegate
                         {
                             busy=false;

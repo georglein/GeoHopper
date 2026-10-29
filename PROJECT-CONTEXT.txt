@@ -8,7 +8,7 @@ Implementation: direct C# encrypted local API; no Python backend or exchange-fil
 Build, Calculate and Read Results are explicit actions. All documentation and UI are
 English. Physical values use SI units. Stable component IDs preserve GH compatibility.
 
-Current development version: 0.8.0.1, with 23 components and embedded icons.
+Current development version: 0.9.0.0, with 23 components and embedded icons.
 Excavation WP1 was accepted by the maintainer. WP2 adds plate contacts, refinement and K0; WP3 adds elastic node-to-node anchors; see docs/WORK-PACKAGES.md for status and next steps.
 Existing wall build/calculation and C# Output access have been exercised previously;
 the maintainer confirmed the WP3 workflow succeeds after the 0.7.0.2 anchor correction.
@@ -23,3 +23,7 @@ Keep private GH/PLAXIS projects and credentials outside the repository.
 Next: jointly test WP4 Plate Results, Anchor Results and Plate Deformation Preview
 against the existing calculated excavation. Source publication does not imply that
 engineering assumptions or analysis results have been independently validated.
+
+Build Model save modes: New file uses a UTC timestamp and random suffix; Replace file
+uses a fixed base filename. Neither creates automatic model backups. Two inputs were
+appended; the legacy Backup file output remains empty. Native save-mode acceptance pending.

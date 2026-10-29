@@ -171,15 +171,17 @@ Category: Model. Nickname: Build.
 |---|---|---|
 | Model | required | One Model output |
 | Connection | required | Connection settings output |
-| Folder | Documents/GeoHopper/Runs | Absolute folder for models and backups |
+| Folder | Documents/GeoHopper/Runs | Absolute folder for saved models |
 | Build | false | Button; one transfer on its rising edge |
+| Save mode | New file | New file or Replace file (case-insensitive) |
+| Base filename | empty | Filename only; empty uses Model ID; optional .p2dx suffix |
 
 | Output | Meaning |
 |---|---|
 | Success | True only for a completed transfer with the current inputs |
 | Info | Progress or semantic region/material mapping |
 | Project file | Saved completed model; empty after failure or changed inputs |
-| Backup file | Successfully saved pre-build model, if available |
+| Backup file | Deprecated compatibility output; always empty |
 | Error | Failure diagnostic |
 | Built model | Appended transient receipt for Calculate; empty without an analysis |
 
@@ -193,16 +195,27 @@ setproperties Project "Title" "GeoHopper:WallDemo"
 ~~~
 
 The builder reads this title before writing. A different or empty title is refused.
-For an accepted project, it saves a uniquely named pre-build backup, starts a new project,
+For an accepted project, it starts a new project without saving its previous in-memory state,
 sets units to m/N/s, creates materials/polygons, assigns materials, adds stable names
-GH_R_<region ID> and GH_P_<region ID>, and saves a unique completed model.
+GH_R_<region ID> and GH_P_<region ID>, and saves the completed model using the selected mode.
+
+- **New file:** `<base>_<UTC yyyyMMdd_HHmmss_fff>_<8 hex characters>.p2dx`.
+  Each build has a separate path; earlier runs remain.
+- **Replace file:** `<base>.p2dx`. The explicitly selected target is overwritten if present,
+  or created if absent. There is no timestamp, random suffix or automatic backup.
+
+The base defaults to Model ID. Folder paths belong in Folder, not Base filename.
+Invalid Windows filenames and reserved device names are rejected before contacting PLAXIS.
+Replace file always uses the specified fixed path; it does not search for the latest
+New file run. Switching modes leaves existing timestamped runs in place.
+Calculate saves its results to the same path returned by Build.
 
 With analysis inputs, Build also creates contacts/loads, generates the mesh and prepares
 all dry phases before the final save. It does not run the solver. A contact creates an
 additional material copy named GH_Contact_<ID>.
 
-Each press rebuilds the entire managed model. Manual edits are retained in the backup,
-but are not merged into the new model. Do not edit PLAXIS during a build.
+Each press rebuilds the entire managed model. Unsaved manual edits are discarded;
+manual changes are not merged into the new model. Neither mode creates `_before` files. Do not edit PLAXIS during a build.
 The target check is a local workflow guard, not a cross-application lock.
 Only one GeoHopper build or calculation per local port runs at a time in this Rhino process.
 Requests have a 60-second timeout; writes are never retried automatically.
@@ -210,12 +223,17 @@ Version 0.2.0.1 reads native command results from their feedback envelope and re
 malformed replies separately from actual PLAXIS command failures.
 Version 0.2.0.2 accepts non-JSON environment acknowledgements and includes the failing
 build stage in Error. Share the full Error text when diagnosing a failed transfer.
-After a failed build, a partial model may remain open. Inspect PLAXIS and the backup
-before retrying. Success means transfer/save completed, not that an FE analysis ran.
+After a failed build, a partial model may remain open. Inspect PLAXIS before retrying. A failed save is not rolled back automatically. Success means transfer/save completed, not that an FE analysis ran.
 
 Changing inputs clears the visible old success and paths. Changes made during a build
 do not alter its captured input snapshot. Press Build again after it finishes.
 Connect one model and one connection, not a data tree of multiple jobs.
+
+Migration in 0.9.0.0: the two inputs are appended after Build; existing input and output
+indexes and the component GUID are unchanged. Defaults preserve unique output filenames,
+but the former pre-build backup behavior is removed. Backup file is retained empty.
+If a saved GH component does not show the new inputs, insert a fresh Build Model component
+and reconnect its existing wires. Test saved-document migration interactively.
 GUID: 84a71ed2-4b66-4ce5-972f-c35bab71ed05.
 
 ## Interface

@@ -33,15 +33,54 @@ namespace GeoHopper
         public override string ToString() { return "PLAXIS Input | "+Host+":"+Port; }
     }
 
+    /// <summary>Validated save policy independent of Grasshopper and native PLAXIS objects.</summary>
+    internal sealed class ModelSaveOptions
+    {
+        internal readonly string Mode, BaseFilename;
+
+        /// <summary>Accepts a mode and a filename only; an empty name uses the semantic model ID.</summary>
+        internal ModelSaveOptions(string mode, string filename, string modelId)
+        {
+            mode=(mode??"").Trim();
+            if(String.Equals(mode,"New file",StringComparison.OrdinalIgnoreCase)) Mode="New file";
+            else if(String.Equals(mode,"Replace file",StringComparison.OrdinalIgnoreCase)) Mode="Replace file";
+            else throw new ArgumentException("Save mode must be New file or Replace file.");
+            string name=String.IsNullOrWhiteSpace(filename)?modelId:filename;
+            if(name.EndsWith(".p2dx",StringComparison.OrdinalIgnoreCase)) name=name.Substring(0,name.Length-5);
+            if(String.IsNullOrWhiteSpace(name) || name!=name.Trim() || name.EndsWith(".") ||
+                name.IndexOfAny(Path.GetInvalidFileNameChars())>=0 || name=="." || name=="..")
+                throw new ArgumentException("Base filename must be a filename without folders, invalid characters, or leading/trailing spaces or dots.");
+            string device=name.Split('.')[0].TrimEnd().ToUpperInvariant();
+            if(device=="CON" || device=="PRN" || device=="AUX" || device=="NUL" ||
+                System.Text.RegularExpressions.Regex.IsMatch(device,@"^(COM|LPT)[1-9\u00B9\u00B2\u00B3]$"))
+                throw new ArgumentException("Base filename cannot be a reserved Windows device name.");
+            BaseFilename=name;
+        }
+
+        /// <summary>Uses UTC plus a random suffix for new files; replacement always targets the same path.</summary>
+        internal string TargetPath(string folder)
+        {
+            if(Mode=="Replace file") return Path.Combine(folder,BaseFilename+".p2dx");
+            string path;
+            do {
+                string run=DateTime.UtcNow.ToString("yyyyMMdd_HHmmss_fff",System.Globalization.CultureInfo.InvariantCulture)+
+                    "_"+Guid.NewGuid().ToString("N").Substring(0,8);
+                path=Path.Combine(folder,BaseFilename+"_"+run+".p2dx");
+            } while(File.Exists(path) || Directory.Exists(path));
+            return path;
+        }
+    }
+
     /// <summary>Completion snapshot with saved paths and semantic object mapping.</summary>
     internal sealed class BuildResult
     {
         internal bool Success;
         internal BuildReceipt Receipt;
+        // The legacy backup output stays empty to preserve existing GH output indexes.
         internal string Error="", ProjectFile="", BackupFile="", Summary="";
     }
 
-    /// <summary>Serializes model-writing jobs per local PLAXIS port and preserves managed projects before rebuilding.</summary>
+    /// <summary>Serializes model-writing jobs per local PLAXIS port and saves rebuilt managed projects.</summary>
     internal static partial class ModelBuilder
     {
         private static readonly ConcurrentDictionary<int, byte> Active = new ConcurrentDictionary<int, byte>();
@@ -49,12 +88,12 @@ namespace GeoHopper
         internal static string Marker(ModelData model) { return "GeoHopper:"+model.Id; }
 
         /// <summary>
-        /// Builds only a deliberately marked project. Saves its existing state to a new backup,
-        /// creates a fresh project, transfers all objects, then saves to a unique run path.
+        /// Builds only a deliberately marked project without saving its previous in-memory state.
+        /// Transfers objects to a fresh project and saves to a unique or explicitly replaceable path.
         /// Never retries writes after timeouts because the server may already have executed them.
         /// </summary>
         internal static async Task<BuildResult> BuildAsync(ModelData model, ConnectionData connection,
-            string folder, Action<string> progress)
+            string folder, Action<string> progress, string saveMode="New file", string baseFilename="")
         {
             var result=new BuildResult();
             string stage="Validating build inputs";
@@ -65,6 +104,9 @@ namespace GeoHopper
                 if(String.IsNullOrWhiteSpace(folder) || !Path.IsPathRooted(folder) || Path.GetPathRoot(folder).Length<3)
                     throw new ArgumentException("Provide an absolute output folder for run files.");
                 folder=Path.GetFullPath(folder); Rules.Quote(folder);
+                var save=new ModelSaveOptions(saveMode,baseFilename,model.Id);
+                string targetFile=save.TargetPath(folder);
+                Rules.Quote(targetFile);
                 using(var handler=new HttpClientHandler { UseProxy=false, AllowAutoRedirect=false })
                 using(var http=new HttpClient(handler))
                 {
@@ -77,12 +119,6 @@ namespace GeoHopper
                         throw new InvalidOperationException("Target project is not owned by this model. Open a dedicated new PLAXIS Input project and set its Title to "+Marker(model)+". Current project was not modified.");
                     string previousRun; Latest.TryRemove(connection.Port,out previousRun);
                     Directory.CreateDirectory(folder);
-                    string run=DateTime.UtcNow.ToString("yyyyMMdd_HHmmss_fff")+"_"+Guid.NewGuid().ToString("N").Substring(0,8);
-                    string backupFile=Path.Combine(folder,model.Id+"_"+run+"_before.p2dx");
-                    string targetFile=Path.Combine(folder,model.Id+"_"+run+".p2dx");
-                    report("Saving current managed project...");
-                    await Command(http,connection.Password,"save "+Rules.Quote(backupFile)).ConfigureAwait(false);
-                    result.BackupFile=backupFile;
                     report("Creating new project...");
                     await PlaxisClient.PostAsync(http,"environment",PlaxisClient.Map("name","new","filename",""),connection.Password).ConfigureAwait(false);
                     report("Configuring project units and model settings...");
@@ -164,7 +200,7 @@ namespace GeoHopper
                         result.Receipt=new BuildReceipt(model,connection,targetFile,phaseGuids);
                         Latest[connection.Port]=result.Receipt.RunId;
                     }
-                    result.Summary=model+" | SI: m, N, s | Plane strain\n"+String.Join("\n",mapping);
+                    result.Summary=save.Mode+" | "+targetFile+"\n"+model+" | SI: m, N, s | Plane strain\n"+String.Join("\n",mapping);
                     if(model.Analysis!=null) result.Summary+="\nMesh and "+phaseGuids.Count+" dry phases prepared. Inspect in PLAXIS, then press Calculate.";
                 }
             }

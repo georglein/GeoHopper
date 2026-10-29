@@ -12,7 +12,7 @@ analysis, and read displacements, structural forces and material quantities back
 parametric workflow. The connection uses the local encrypted scripting API directly:
 no Python backend or JSON exchange files are needed at runtime.
 
-Current development version: **0.8.0.1** (initial demo workflow tested locally). This is a prototype, not a validated design tool.
+Current development version: **0.9.0.0** (save modes awaiting native acceptance; initial demo tested on 0.8.0.1). This is a prototype, not a validated design tool.
 Rhino and PLAXIS are separate proprietary products and are not included.
 GeoHopper is an independent project, not an official Seequent, Bentley or McNeel product.
 
@@ -61,10 +61,11 @@ users need their own software installations and appropriate licenses.
 Geometry + materials -> Model -> Build Model -> Calculate -> Read Results
 
 Build, Calculate and Read are explicit button actions. Build requires a dedicated
-PLAXIS project with title `GeoHopper:<model ID>`. It saves a backup and replaces the
-managed model with the current definition. Do not use an unrelated production model.
+PLAXIS project with title `GeoHopper:<model ID>`. It rebuilds the managed model from the current definition.
+Choose **New file** for a unique run path or **Replace file** for a fixed target.
+Neither mode creates a pre-build backup. Do not use an unrelated production model.
 Rhino geometry is converted from document units; physical inputs and outputs use SI.
-See [units and signs](docs/UNITS.md).
+See [units and signs](docs/UNITS.md) and the [save-mode test guide](docs/SAVE-MODES-TEST.md).
 
 ## Scope and limitations
 
