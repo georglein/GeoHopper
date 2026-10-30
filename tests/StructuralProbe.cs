@@ -48,17 +48,17 @@ internal static class StructuralProbe
         Console.InputEncoding=new System.Text.UTF8Encoding(false);
         var connection=new ConnectionData("127.0.0.1",Int32.Parse(args[0]),Console.ReadLine());
         bool automatic=args[2].EndsWith("-automatic");
-        var build=ModelBuilder.BuildAsync(AnalysisProbe.StrutDemo(),connection,args[1],s=>{},"New file","",automatic).GetAwaiter().GetResult();
+        var build=SynchronousEvaluation.Run(()=>ModelBuilder.BuildAsync(AnalysisProbe.StrutDemo(),connection,args[1],s=>{},"New file","",automatic));
         StructuralReadResult read=null; CalculationResult calc=null;
         if(build.Success)
         {
-            calc=ModelBuilder.CalculateAsync(build.Receipt,connection,1,false,s=>{},automatic).GetAwaiter().GetResult();
+            calc=SynchronousEvaluation.Run(()=>ModelBuilder.CalculateAsync(build.Receipt,connection,1,false,s=>{},automatic));
             if(calc.Success)
             {
                 bool anchor=args[2].StartsWith("structural-anchor");
                 var request=new StructuralRequest(calc.Receipt,"Deepen",anchor?"Strut1":"Left",anchor);
-                if(args[2]=="structural-stale") ModelBuilder.CalculateAsync(build.Receipt,connection,1,false,s=>{},automatic).GetAwaiter().GetResult();
-                read=ModelBuilder.ReadStructuralAsync(request,connection,s=>{},automatic).GetAwaiter().GetResult();
+                if(args[2]=="structural-stale") SynchronousEvaluation.Run(()=>ModelBuilder.CalculateAsync(build.Receipt,connection,1,false,s=>{},automatic));
+                read=SynchronousEvaluation.Run(()=>ModelBuilder.ReadStructuralAsync(request,connection,s=>{},automatic));
             }
         }
         Console.WriteLine(new JavaScriptSerializer().Serialize(new{

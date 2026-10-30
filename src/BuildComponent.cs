@@ -29,7 +29,7 @@ namespace GeoHopper
             p[4].Optional=true;
             p.AddTextParameter("Base filename","Filename","Filename only, optional .p2dx extension. Empty uses Model ID.",GH_ParamAccess.item,"");
             p[5].Optional=true;
-            p.AddTextParameter("Mode","Mode","Manual: Build button. Automatic: build changed valid inputs after 500 ms; button ignored. Not yet an optimizer synchronization mode.",GH_ParamAccess.item,"Manual");
+            p.AddTextParameter("Mode","Mode","Manual: Build button. Automatic: synchronously build changed valid inputs; button ignored. Rhino may be unresponsive during evaluation.",GH_ParamAccess.item,"Manual");
             p[6].Optional=true;
         }
         /// <inheritdoc/>
@@ -56,40 +56,52 @@ namespace GeoHopper
                 data.GetData(4,ref saveMode); data.GetData(5,ref baseFilename);
                 var save=new ModelSaveOptions(saveMode,baseFilename,model.Id);
                 string key=Rules.Hash(model.Fingerprint+"|"+connection.Fingerprint+"|"+folder+"|"+save.Mode+"|"+save.BaseFilename);
+                if(automatic && result!=null && result.Success && result.Receipt!=null && !ModelBuilder.IsCurrent(result.Receipt,connection))
+                    Automation.ForgetSuperseded();
                 if(Automation.Observe(mode,key,trigger,busy,connection.Port,true))
                 {
-                    var doc=OnPingDocument(); if(doc==null) return;
-                    int jobLifetime=Automation.Lifetime;
-                    busy=true; result=null; currentStatus="Starting build...";
-                    Task.Run(async delegate
+                    if(automatic)
                     {
-                        Action<string> progress=message=>RhinoApp.InvokeOnUiThread((Action)delegate
+                        result=null; resultKey="";
+                        result=SynchronousEvaluation.Run(()=>ModelBuilder.BuildAsync(model,connection,folder,message=>{},save.Mode,save.BaseFilename,true));
+                        resultKey=key;
+                        Automation.CompleteSynchronous(result.Deferred);
+                    }
+                    else
+                    {
+                        var doc=OnPingDocument(); if(doc==null) return;
+                        int jobLifetime=Automation.Lifetime;
+                        busy=true; result=null; currentStatus="Starting build...";
+                        Task.Run(async delegate
                         {
-                            if(!Automation.Current(doc,jobLifetime)) return;
-                            currentStatus=message;
-                            Automation.Schedule(20);
-                        });
-                        var completed=await ModelBuilder.BuildAsync(model,connection,folder,progress,save.Mode,save.BaseFilename,automatic).ConfigureAwait(false);
-                        RhinoApp.InvokeOnUiThread((Action)delegate
-                        {
-                            busy=false;
-                            if(!Automation.Current(doc,jobLifetime))
+                            Action<string> progress=message=>RhinoApp.InvokeOnUiThread((Action)delegate
                             {
-                                result=null;
-                                var attached=OnPingDocument(); if(attached!=null) Automation.Schedule(1);
-                                return;
-                            }
-                            result=completed.Deferred&&automatic?null:completed; resultKey=key;
-                            Automation.Complete(completed.Deferred&&automatic);
+                                if(!Automation.Current(doc,jobLifetime)) return;
+                                currentStatus=message;
+                                Automation.Schedule(20);
+                            });
+                            var completed=await ModelBuilder.BuildAsync(model,connection,folder,progress,save.Mode,save.BaseFilename,automatic).ConfigureAwait(false);
+                            RhinoApp.InvokeOnUiThread((Action)delegate
+                            {
+                                busy=false;
+                                if(!Automation.Current(doc,jobLifetime))
+                                {
+                                    result=null;
+                                    var attached=OnPingDocument(); if(attached!=null) Automation.Schedule(1);
+                                    return;
+                                }
+                                result=completed.Deferred&&automatic?null:completed; resultKey=key;
+                                Automation.Complete(completed.Deferred&&automatic);
+                            });
                         });
-                    });
+                    }
                 }
                 bool valid=!busy&&result!=null&&resultKey==key&&(result.Receipt==null||ModelBuilder.IsCurrent(result.Receipt,connection));
                 bool paused=Automation.PauseError.Length>0;
                 string pauseInfo="Automatic paused after a failed job on this connection. Inspect PLAXIS, then switch to Manual and back to Automatic to retry.";
                 string error=paused?Automation.PauseError:valid?result.Error:"";
                 data.SetData(0,valid&&result.Success);
-                data.SetData(1,busy?currentStatus:paused?pauseInfo:valid?result.Summary:(automatic?"Automatic: waiting for stable valid inputs.":"Manual: press Build."));
+                data.SetData(1,busy?currentStatus:paused?pauseInfo:valid?result.Summary:(automatic?"Automatic: current inputs already evaluated.":"Manual: press Build."));
                 data.SetData(2,valid?result.ProjectFile:""); data.SetData(3,valid?result.BackupFile:""); data.SetData(4,error);
                 if(valid&&result.Success&&result.Receipt!=null) data.SetData(5,new DefinitionGoo<BuildReceipt>(result.Receipt));
                 Message=(automatic?"Automatic | ":"Manual | ")+(busy?"Building...":paused?"Paused":valid&&result.Success?"Built":valid?"Failed":"Waiting");

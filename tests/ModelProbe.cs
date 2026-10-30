@@ -84,41 +84,58 @@ internal static class ModelProbe
         Reject("Nonlocal server rejected",()=>new ConnectionData("example.com",10000,"abcd"));
     }
 
-    /// <summary>Exercises debounce, mode transitions and busy/failure behavior without real-time sleeps.</summary>
+    /// <summary>Checks immediate automatic execution and the preserved manual button contract.</summary>
     private static void TriggerTests()
     {
         var t=new BuildTrigger();
-        t.Observe(false,"A",false,false,0); Check("Manual idle never starts",!t.Start && t.WaitMilliseconds==0);
-        t.Observe(false,"A",true,false,1); Check("Manual rising edge starts",t.Start);
-        t.Observe(false,"A",true,false,2); Check("Held button does not repeat",!t.Start);
-        t.Observe(false,"B",false,false,3); Check("Manual changes do not build",!t.Start);
-        t.Observe(true,"A",false,false,100); Check("Entering Automatic schedules current snapshot",!t.Start && t.WaitMilliseconds==500);
-        t.Observe(true,"A",true,false,300); Check("Automatic ignores button and preserves deadline",!t.Start && t.WaitMilliseconds==300);
-        t.Observe(true,"B",false,false,400); Check("Slider change restarts debounce",t.WaitMilliseconds==500);
-        t.Observe(true,"B",false,false,900); Check("Latest stable slider snapshot starts",t.Start);
-        t.Observe(true,"B",false,false,1000); Check("Completed or failed unchanged attempt never loops",!t.Start && t.WaitMilliseconds==0);
-        t.Observe(true,"C",false,true,1100); Check("Busy build never overlaps",!t.Start && t.WaitMilliseconds==0);
-        t.Observe(true,"D",false,true,1200);
-        t.Observe(true,"D",false,false,1500); Check("Latest busy change waits remaining debounce",!t.Start && t.WaitMilliseconds==200);
-        t.Observe(true,"D",false,false,1700); Check("Latest busy change starts after completion",t.Start);
-        t.Observe(true,"E",false,true,1800);
-        t.Observe(false,"E",false,true,1900);
-        t.Observe(false,"E",false,false,2400); Check("Manual switch cancels pending automatic build",!t.Start);
-        t.Observe(true,"E",false,false,2500);
-        t.Observe(true,"E",false,false,3000); Check("Rearming Automatic permits explicit retry",t.Start);
-        t.Observe(false,"E",false,true,3100);
-        t.Observe(true,"E",false,true,3200);
-        t.Observe(true,"E",false,false,3800); Check("Mode toggle while busy does not duplicate running snapshot",!t.Start);
-        t.Observe(true,"F",false,false,3900); t.Invalidate();
-        t.Observe(true,"F",false,false,5000); Check("Invalidated pending inputs need fresh debounce",!t.Start && t.WaitMilliseconds==500);
-        t.Observe(true,"F",false,false,5500); Check("Valid inputs resume after invalidation",t.Start);
-        t.Invalidate(); t.Observe(true,"F",false,false,6000); Check("Invalidation does not retry unchanged attempted key",!t.Start);
-        t.PauseAfterFailure();
-        t.Observe(true,"G",false,false,7000); Check("Failed build blocks queued automatic changes",t.Paused && !t.Start && t.WaitMilliseconds==0);
-        t.Observe(false,"G",false,false,7100); t.Observe(true,"G",false,false,7200);
-        t.Observe(true,"G",false,false,7700); Check("Explicit mode rearm clears failure pause",!t.Paused && t.Start);
-        Check("Modes are case insensitive",BuildTrigger.IsAutomatic(" automatic ") && !BuildTrigger.IsAutomatic("MANUAL"));
-        Reject("Unknown trigger mode rejected",()=>BuildTrigger.IsAutomatic("Auto maybe"));
+        t.Observe(false,"A",false,false); Check("Manual stays idle",!t.Start);
+        t.Observe(false,"A",true,false); Check("Manual starts on rising edge",t.Start);
+        t.Observe(false,"A",true,false); Check("Manual held button never repeats",!t.Start);
+        t.Observe(false,"B",false,false); Check("Manual input change stays idle",!t.Start);
+        t.Observe(true,"B",false,false); Check("Automatic starts immediately without debounce",t.Start);
+        t.Observe(true,"B",true,false); Check("Automatic ignores button and unchanged inputs",!t.Start);
+        t.Observe(true,"C",false,false); Check("Each changed automatic snapshot starts immediately",t.Start);
+        t.Observe(true,"D",false,true); Check("Active manual job cannot overlap",!t.Start);
+        t.Observe(true,"D",false,false); Check("Explicit reevaluation after busy job can start",t.Start);
+        t.Observe(true,"D",false,false); Check("Failed unchanged attempt is not retried implicitly",!t.Start);
+        t.Observe(false,"D",false,false); t.Observe(true,"D",false,false);
+        Check("Mode rearm explicitly retries unchanged inputs",t.Start);
+        t.Invalidate(); t.Observe(true,"D",false,false); Check("Invalidation does not duplicate consumed attempt",!t.Start);
+        t.Retry(); t.Observe(true,"D",false,false); Check("Reservation rejection can be retried explicitly",t.Start);
+        Check("Mode labels remain compatible",BuildTrigger.IsAutomatic(" automatic ")&&!BuildTrigger.IsAutomatic("MANUAL"));
+        Reject("Unknown action mode rejected",()=>BuildTrigger.IsAutomatic("Optimization"));
+    }
+
+    /// <summary>Fails if the synchronous wrapper posts continuations to a blocked caller context.</summary>
+    private sealed class RejectingContext : SynchronizationContext
+    {
+        /// <summary>Any UI-context dependency is a test failure.</summary>
+        public override void Post(SendOrPostCallback callback,object state) { throw new Exception("Unexpected caller-context continuation"); }
+    }
+
+    /// <summary>Proves synchronous completion, context isolation, ordered steps and exception propagation.</summary>
+    private static void SynchronousTests()
+    {
+        var previous=SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new RejectingContext());
+        try
+        {
+            int caller=Thread.CurrentThread.ManagedThreadId;
+            int result=SynchronousEvaluation.Run(async delegate {
+                await System.Threading.Tasks.Task.Yield();
+                return Thread.CurrentThread.ManagedThreadId==caller?0:42;
+            });
+            Check("Synchronous adapter completes off the blocked caller context",result==42);
+            var order=new System.Collections.Generic.List<string>();
+            foreach(string step in new[]{"Build","Calculate","Results"})
+                SynchronousEvaluation.Run(async delegate { await System.Threading.Tasks.Task.Delay(10); order.Add(step); return step; });
+            Check("Synchronous chain returns only after all steps finish",String.Join(",",order)=="Build,Calculate,Results");
+            bool failed=false;
+            try { SynchronousEvaluation.Run<int>(async delegate { await System.Threading.Tasks.Task.Yield(); throw new InvalidOperationException("test failure"); }); }
+            catch(InvalidOperationException ex) { failed=ex.Message=="test failure"; }
+            Check("Synchronous failures propagate without AggregateException",failed);
+        }
+        finally { SynchronizationContext.SetSynchronizationContext(previous); }
     }
 
     /// <summary>Verifies exclusive access and failure pauses across all production adapter entry points.</summary>
@@ -151,16 +168,13 @@ internal static class ModelProbe
         System.Threading.Tasks.Parallel.For(0,32,i=>{ if(PortJobs.TryEnter(port,true)) Interlocked.Increment(ref winners); });
         Check("Parallel contenders acquire exactly one reservation",winners==1);
         PortJobs.Exit(port,"");
-        var t=new BuildTrigger(); t.Observe(true,"A",false,false,0); t.Observe(true,"A",false,false,500);
-        t.Retry(); t.Observe(true,"B",false,false,600);
-        Check("Deferred attempt reevaluates latest inputs",!t.Start&&t.WaitMilliseconds==500);
-        t.Observe(true,"B",false,false,1100); Check("Deferred latest input eventually starts",t.Start);
+
     }
 
     /// <summary>Runs local assertions with no arguments or transfers a fixed model to a test server.</summary>
     public static int Main(string[] args)
     {
-        if(args.Length==0) { CoreTests(); TriggerTests(); PortTests(); return 0; }
+        if(args.Length==0) { CoreTests(); TriggerTests(); SynchronousTests(); PortTests(); return 0; }
         Console.InputEncoding=new System.Text.UTF8Encoding(false);
         string password=Console.ReadLine();
         var model=new ModelData("Demo",new[]{

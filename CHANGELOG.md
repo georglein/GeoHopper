@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.12.0.0
+
+- Replace background Automatic with synchronous Build/Calculate/result evaluation.
+- Preserve Manual/background execution, existing Mode labels, ports, GUIDs and icons.
+- Remove automatic debounce and deferred scheduling; return outputs in the same GH evaluation.
+- Isolate native async operations from the caller synchronization context; no UI callbacks
+  from the synchronous path. Busy Manual jobs must finish before Automatic is used.
+- Reevaluate superseded cached build/solve receipts and retain failure pauses.
+- Add context-isolation, completion-order tests and synchronous protocol workflow coverage.
+- Native Octopus synchronization and failed-objective handling still require joint acceptance.
+
 ## 0.11.0.0
 
 - Append Manual/Automatic Mode to Calculate, Read Results, Plate Results and Anchor Results.

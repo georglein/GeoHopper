@@ -186,17 +186,11 @@ Category: Model. Nickname: Build.
 | Error | Failure diagnostic |
 | Built model | Appended transient receipt for Calculate; empty without an analysis |
 
-In 0.10.0.0, Mode is appended after Base filename. Manual remains the default.
-Automatic ignores the Build button and evaluates the current snapshot once on entry.
-Changes to model contents, connection or save settings restart a 500 ms debounce period.
-Unchanged solves do not repeat a build. During an active build, only the latest inputs
-are retained for the next build; in-flight native commands are not cancelled.
-Switching to Manual discards pending automatic work but lets an active build finish.
-After a build failure, Automatic pauses even if newer inputs are waiting. Inspect PLAXIS
-and rearm via Manual then Automatic; no automatic retries are performed.
-Automatic is persisted through the Mode input: reopening an enabled document may build.
-This is an interactive latest-input workflow, not an Octopus evaluation handshake.
-Calculate and all result readers also support this mode from 0.11.0.0.
+Mode was appended after Base filename in 0.10.0.0. Manual remains the default.
+From 0.12.0.0, Automatic runs synchronously on changed valid inputs and ignores the Build
+button. Entering Automatic evaluates the current snapshot once. No 500 ms delay or
+latest-input queue remains. Finish any Manual job before starting Automatic. See the shared
+action-mode contract below for calculation/result behavior and migration details.
 
 Before the first build, deliberately open a new dedicated PLAXIS Input project and set
 its **Title** to **GeoHopper:<Model ID>**, e.g. GeoHopper:WallDemo. Do not mark a valuable
@@ -634,23 +628,28 @@ for display only; conflicting displacements are rejected. Polylines connect nati
 and do not interpolate FE shape functions. Scaling is visual and never modifies values.
 Use Grasshopper Custom Preview to colour the two curve outputs independently.
 
-## Shared action modes (0.11.0.0)
+## Shared action modes (0.12.0.0)
 
-Build Model, Calculate, Read Results, Plate Results and Anchor Results expose the same
-explicit Manual/Automatic mode. Existing GUIDs and port indexes are preserved. Calculate
-and the three readers append Mode at input index 5. Insert a fresh component and reconnect
-existing wires if an old saved GH document does not show the appended input.
-Manual uses the rising button edge. Automatic ignores the button, debounces valid input
-changes for 500 ms and waits for the shared Input-port reservation. Calculate fingerprints
-include build ID, connection, timeout and Open Output; reader fingerprints include solve ID,
-phase and points/structure. Changing these settings can therefore start a new automatic job.
-All four action types share one atomic port reservation, including Output access. Readers
-with different selected phases are serialized so they cannot switch each other's Output phase.
-Busy automatic attempts are deferred, not treated as calculation failures. Only the latest
-inputs are evaluated after waiting. No old numerical result is published for a stale receipt.
-A native failure pauses automatic work across this connection before releasing the lock.
-Inspect PLAXIS, then explicitly switch Manual -> Automatic (preferably using one shared
-Value List for the chain) or run a manual recovery action. Invalid input definitions do not
-contact PLAXIS. Switching to Manual does not cancel native work already in flight.
-Automatic settings persist in saved GH definitions and can run when reopened. This remains
-an interactive latest-input workflow; Octopus synchronization is not implemented yet.
+Build Model, Calculate, Read Results, Plate Results and Anchor Results have exactly two
+modes. Manual (default) uses a rising button edge and runs in the background. Automatic
+ignores buttons and completes each changed valid snapshot in the current GH evaluation,
+returning results before the next component evaluates. No new ports or components are added.
+Calculate and readers retain Mode at index 5; Build retains Mode at index 6.
+
+Calculation identity includes build ID, connection, timeout and Open Output; reader identity
+includes solve ID, phase and points/structure. Unchanged current successes can be reused.
+An unchanged cached build/solve that was superseded by another job is evaluated again.
+All actions share atomic port exclusion, including Output phase selection. Automatic never
+waits for a previous Manual job that may need UI callbacks: finish it first. Busy or paused
+connections fail explicitly, without later queued work or numerical placeholders.
+Native failure pauses automatic work on that connection. Inspect PLAXIS, then switch
+Manual -> Automatic to recover. Invalid definitions and stale upstream receipts return no
+numerical results. This is not an automatic whole-search stop command to Octopus.
+
+Migration from 0.11.0.0: Automatic is now synchronous; the former 500 ms debounce, polling
+and latest-input scheduling are removed. Rhino may be unresponsive during each evaluation;
+progress updates are not marshalled to the blocked UI. For interactive geometry editing,
+use Manual, then switch to Automatic when ready. Save settings persist and may execute on
+reopening an enabled GH file. Use Automatic throughout the connected optimization chain;
+do not mix in a Manual downstream step and expect Octopus to wait for its button.
+See docs/SYNCHRONOUS-AUTOMATIC-TEST.md for native acceptance.

@@ -29,7 +29,7 @@ namespace GeoHopper
             p.AddTextParameter("Phase","Phase","Phase ID; empty selects the final phase",GH_ParamAccess.item,"");
             p.AddTextParameter("Structure ID","ID","Exact Plate or Anchor definition ID",GH_ParamAccess.item);
             p.AddBooleanParameter("Read","Read","Button: read once without calculating",GH_ParamAccess.item,false);
-            p.AddTextParameter("Mode","Mode","Manual: button. Automatic: process new valid inputs; button ignored.",GH_ParamAccess.item,"Manual");
+            p.AddTextParameter("Mode","Mode","Manual: button. Automatic: complete changed inputs synchronously; button ignored. Rhino may be unresponsive.",GH_ParamAccess.item,"Manual");
             p[5].Optional=true;
         }
         /// <inheritdoc/>
@@ -70,24 +70,34 @@ namespace GeoHopper
                 string key=Rules.Hash(request.Fingerprint+"|"+connection.Fingerprint);
                 if(Automation.Observe(mode,key,trigger,busy,connection.Port,ModelBuilder.IsCurrent(receipt,connection)))
                 {
-                    var doc=OnPingDocument(); if(doc==null) return;
-                    int token=Automation.Lifetime;
-                    busy=true; result=null; status="Starting structural result read...";
-                    Task.Run(async delegate
+                    if(automatic)
                     {
-                        Action<string> progress=message=>RhinoApp.InvokeOnUiThread((Action)delegate
+                        result=null; resultKey="";
+                        result=SynchronousEvaluation.Run(()=>ModelBuilder.ReadStructuralAsync(request,connection,message=>{},true));
+                        resultKey=key;
+                        Automation.CompleteSynchronous(result.Deferred);
+                    }
+                    else
+                    {
+                        var doc=OnPingDocument(); if(doc==null) return;
+                        int token=Automation.Lifetime;
+                        busy=true; result=null; status="Starting structural result read...";
+                        Task.Run(async delegate
                         {
-                            if(!Automation.Current(doc,token)) return;
-                            status=message; Automation.Schedule(20);
+                            Action<string> progress=message=>RhinoApp.InvokeOnUiThread((Action)delegate
+                            {
+                                if(!Automation.Current(doc,token)) return;
+                                status=message; Automation.Schedule(20);
+                            });
+                            var completed=await ModelBuilder.ReadStructuralAsync(request,connection,progress,automatic).ConfigureAwait(false);
+                            RhinoApp.InvokeOnUiThread((Action)delegate
+                            {
+                                busy=false; if(!Automation.Current(doc,token)) { result=null; Automation.Schedule(1); return; }
+                                result=completed.Deferred&&automatic?null:completed; resultKey=key;
+                                Automation.Complete(completed.Deferred&&automatic);
+                            });
                         });
-                        var completed=await ModelBuilder.ReadStructuralAsync(request,connection,progress,automatic).ConfigureAwait(false);
-                        RhinoApp.InvokeOnUiThread((Action)delegate
-                        {
-                            busy=false; if(!Automation.Current(doc,token)) { result=null; Automation.Schedule(1); return; }
-                            result=completed.Deferred&&automatic?null:completed; resultKey=key;
-                            Automation.Complete(completed.Deferred&&automatic);
-                        });
-                    });
+                    }
                 }
                 bool valid=!busy&&result!=null&&key==resultKey&&(!result.Success||ModelBuilder.IsCurrent(receipt,connection));
                 string error=Automation.PauseError.Length>0?Automation.PauseError:valid?result.Error:"";

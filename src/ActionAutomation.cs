@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using Grasshopper.Kernel;
 
 namespace GeoHopper
@@ -9,7 +8,6 @@ namespace GeoHopper
     {
         private readonly GH_Component owner;
         private readonly BuildTrigger trigger=new BuildTrigger();
-        private readonly Stopwatch clock=Stopwatch.StartNew();
         private int lifetime,port,epoch;
         private bool seen,previousAutomatic;
         internal bool Automatic { get; private set; }
@@ -18,7 +16,7 @@ namespace GeoHopper
         internal int Lifetime { get { return lifetime; } }
         /// <summary>Binds the scheduler to one existing component.</summary>
         internal ActionAutomation(GH_Component component) { owner=component; }
-        /// <summary>Observes valid inputs; waits for port availability without consuming an automatic attempt.</summary>
+        /// <summary>Observes valid inputs; Automatic must finish in the current evaluation and never schedules later work.</summary>
         internal bool Observe(string mode,string key,bool button,bool busy,int inputPort,bool current)
         {
             Automatic=BuildTrigger.IsAutomatic(mode); port=inputPort;
@@ -26,11 +24,14 @@ namespace GeoHopper
             int nextEpoch=PortJobs.Epoch(port);
             if(nextEpoch!=epoch) { trigger.Retry(); epoch=nextEpoch; }
             previousAutomatic=Automatic; seen=true;
-            bool blocked=Automatic && (PauseError.Length>0 || !current);
-            bool externalBusy=Automatic && PortJobs.Busy(port);
-            trigger.Observe(Automatic,key,button,busy||blocked||externalBusy,clock.ElapsedMilliseconds);
-            if(!busy && !blocked && externalBusy) Schedule(200);
-            else if(trigger.WaitMilliseconds>0) Schedule(trigger.WaitMilliseconds);
+            if(Automatic)
+            {
+                if(PauseError.Length>0) throw new InvalidOperationException(Idle("Run"));
+                if(busy || PortJobs.Busy(port))
+                    throw new InvalidOperationException("PLAXIS is busy. Finish the active manual job before using Automatic; this evaluation was not queued.");
+                if(!current) throw new InvalidOperationException("Automatic requires a current successful upstream receipt. Rebuild/recalculate the model first.");
+            }
+            trigger.Observe(Automatic,key,button,busy);
             return trigger.Start;
         }
         /// <summary>Releases an unexecuted attempt after atomic contention; actual failures pause at the adapter.</summary>
@@ -39,12 +40,21 @@ namespace GeoHopper
             if(deferred) trigger.Retry();
             Schedule(deferred?200:1);
         }
+        /// <summary>Forgets an otherwise identical snapshot whose native result was superseded.</summary>
+        internal void ForgetSuperseded() { trigger.Retry(); }
+        /// <summary>Handles a synchronous reservation race without retrying in a later GH solution.</summary>
+        internal void CompleteSynchronous(bool deferred)
+        {
+            if(!deferred) return;
+            trigger.Retry();
+            throw new InvalidOperationException("PLAXIS became busy or paused. No synchronous result is available; inspect the connection and retry explicitly.");
+        }
         /// <summary>Produces a clear idle or paused status without hiding the cause.</summary>
         internal string Idle(string action)
         {
             return PauseError.Length>0?"Automatic paused: "+PauseError+
                 " Inspect PLAXIS, then switch Manual -> Automatic to resume.":
-                Automatic?"Automatic: waiting for current inputs or the PLAXIS connection.":"Manual: press "+action+".";
+                Automatic?"Automatic: current inputs already evaluated.":"Manual: press "+action+".";
         }
         /// <summary>Expires the component only while attached to the same document and lifecycle.</summary>
         internal void Schedule(int delay)

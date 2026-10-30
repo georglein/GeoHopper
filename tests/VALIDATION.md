@@ -1,6 +1,6 @@
 # Validation scope
 
-The release build runs 357 automated assertions covering geometry/material validation,
+The release build runs 351 automated assertions covering geometry/material validation,
 analysis phases, encrypted Input/Output protocol handling, sampled results and numerical
 metrics. Icon dimensions and embedded resource presence are also checked during build.
 
@@ -133,3 +133,13 @@ WP1 was accepted by the maintainer: slider changes during a run are applied afte
 and switching back to Manual works. WP2 live scheduling and native acceptance are pending.
 No automated test executes the PLAXIS FE engine or the live GH scheduler.
 See docs/WP2-AUTOMATIC-ANALYSIS-TEST.md for gravity-wall and excavation checks.
+
+## Synchronous Automatic (0.12.0.0)
+
+Replaces 22 obsolete debounce assertions with 15 immediate-trigger and three synchronous
+completion/context/exception checks; removes two obsolete deferred-timer checks. The suite
+now contains 351 assertions. The encrypted analysis, point and structural workflow probes
+use the same SynchronousEvaluation bridge as production components. Port exclusion and
+connection-wide failure-pause checks remain. No test runs the native FE engine or Octopus.
+Native UI responsiveness, variant/objective association and Octopus failed-objective behavior
+remain pending; see docs/SYNCHRONOUS-AUTOMATIC-TEST.md.

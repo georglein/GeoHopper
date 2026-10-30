@@ -133,3 +133,16 @@ Native joint acceptance is pending; see docs/WP2-AUTOMATIC-ANALYSIS-TEST.md.
 Build passed all 357 assertions and validated all 23 embedded icons. Installed 0.11.0.0
 with Rhino closed. Previous plugin binaries: artifacts/backups/20261030-123455-968.
 No GitHub push. Live GH/PLAXIS acceptance remains pending.
+
+## Synchronous Automatic (0.12.0.0)
+
+Checkpoint: 650e047. Branch: codex/synchronous-automatic.
+Maintainer reported the WP2 chain working, then observed Octopus evaluating too quickly.
+Read-only inspection of installed Octopus.gha (assembly version 1.0.0.0) found evaluator
+calls to ComputeData followed by VolatileData/result extraction. GeoHopper's former delayed
+background completion was incompatible with that evaluation boundary.
+Automatic now returns its native work in the same GH evaluation; Manual is unchanged.
+No third mode or new component. Native Octopus acceptance remains pending.
+All 351 automated assertions passed; all 23 embedded icons were verified. Installed
+0.12.0.0 with Rhino closed. Previous binaries: artifacts/backups/20261030-182127-200.
+No GitHub push; native Octopus acceptance remains pending.

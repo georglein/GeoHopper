@@ -2,62 +2,49 @@ using System;
 
 namespace GeoHopper
 {
-    /// <summary>UI-thread-only trigger policy; stores no model data and never performs server writes.</summary>
+    /// <summary>UI-thread trigger policy: manual rising edges or immediate changed-input evaluation.</summary>
     internal sealed class BuildTrigger
     {
-        internal const int DelayMilliseconds=500;
-        private bool automatic, previousButton;
-        private string observedKey, attemptedKey, runningKey;
-        private long changedAt;
+        private bool automatic,previousButton;
+        private string attemptedKey,runningKey;
         internal bool Start { get; private set; }
-        internal bool Paused { get; private set; }
-        internal int WaitMilliseconds { get; private set; }
-
-        /// <summary>Validates the explicit mode without interpreting an absent button as automatic.</summary>
+        /// <summary>Validates the two explicit execution modes.</summary>
         internal static bool IsAutomatic(string mode)
         {
             if(String.Equals((mode??"").Trim(),"Manual",StringComparison.OrdinalIgnoreCase)) return false;
             if(String.Equals((mode??"").Trim(),"Automatic",StringComparison.OrdinalIgnoreCase)) return true;
             throw new ArgumentException("Mode must be Manual or Automatic.");
         }
-
-        /// <summary>
-        /// Observes current valid inputs using a monotonic millisecond clock. A start is consumed
-        /// before execution, including failed attempts. Busy observations replace the pending key.
-        /// </summary>
-        internal void Observe(bool auto, string key, bool button, bool busy, long now)
+        /// <summary>Consumes one attempt immediately; no debounce, timer or pending-variant queue.</summary>
+        internal void Observe(bool auto,string key,bool button,bool busy)
         {
-            Start=false; WaitMilliseconds=0;
-            bool rising=button&&!previousButton;
-            previousButton=button;
+            Start=false;
+            bool rising=button&&!previousButton; previousButton=button;
             if(auto!=automatic)
             {
-                automatic=auto; observedKey=null; Paused=false;
-                // Entering Automatic evaluates once, unless that same snapshot is already running.
+                automatic=auto;
                 if(auto) attemptedKey=busy?runningKey:null;
             }
-            if(key!=observedKey) { observedKey=key; changedAt=now; }
-            if(busy || (auto && Paused)) return;
-            if(!auto) Start=rising;
-            else if(key!=attemptedKey)
-            {
-                long remaining=DelayMilliseconds-(now-changedAt);
-                if(remaining>0) WaitMilliseconds=(int)Math.Min(DelayMilliseconds,remaining);
-                else Start=true;
-            }
+            if(busy) return;
+            Start=auto?key!=attemptedKey:rising;
             if(Start) { attemptedKey=key; runningKey=key; }
         }
+        /// <summary>Allows explicit recovery or retry of an attempt rejected before execution.</summary>
+        internal void Retry() { attemptedKey=null; Start=false; }
+        /// <summary>Clears the transient start flag without silently retrying failed work.</summary>
+        internal void Invalidate() { Start=false; }
+    }
 
-        /// <summary>Allows one explicit retry after contention or a connection-wide rearm.</summary>
-        internal void Retry() { attemptedKey=null; Paused=false; Start=false; }
-
-        /// <summary>Stops automatic follow-up after failure until an explicit mode change.</summary>
-        internal void PauseAfterFailure() { Paused=true; Start=false; WaitMilliseconds=0; }
-
-        /// <summary>Forgets pending changes after invalid inputs or document removal; retains attempted-key protection.</summary>
-        internal void Invalidate()
+    /// <summary>Completes an asynchronous adapter operation before returning to Grasshopper.</summary>
+    internal static class SynchronousEvaluation
+    {
+        /// <summary>
+        /// Runs adapter work without the caller's synchronization context and blocks until completion.
+        /// The operation must not access Rhino/GH or dispatch UI callbacks. Native HTTP timeouts still apply.
+        /// </summary>
+        internal static T Run<T>(Func<System.Threading.Tasks.Task<T>> operation)
         {
-            observedKey=null; Start=false; WaitMilliseconds=0;
+            return System.Threading.Tasks.Task.Run(operation).GetAwaiter().GetResult();
         }
     }
 }

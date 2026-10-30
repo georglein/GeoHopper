@@ -67,27 +67,25 @@ Save mode and normalized base filename participate in the component result finge
 
 ## UI and data lifetime
 
-ActionAutomation shares debounce, lifetime checks and port waiting across Build, Calculate
-and all readers. The adapter atomically reserves PortJobs before accessing Input or Output;
-contenders return Deferred without HTTP. Automatic components reevaluate current inputs
-rather than queueing captured stale snapshots. Failures publish a connection-wide pause
-before releasing the reservation. Explicit idle recovery advances a generation so waiting
-components can retry. Receipt identity is checked at adapter entry and UI publication.
-This lock coordinates one Rhino process only; it does not control other PLAXIS clients.
-
-HTTP work runs off the Rhino UI thread. Progress/completion is dispatched to Rhino and
-schedules a Grasshopper solution. Buttons do not continuously submit work.
-BuildTrigger is a UI-thread-only state machine driven by a monotonic clock. It consumes
-manual rising edges or debounced automatic fingerprints, marks attempts before execution,
-and keeps only the latest observed key while busy. Scheduled callbacks only expire the
-component, never capture model snapshots for execution. Completion reevaluates current
-inputs. Mode changes discard pending automatic work; native operations already submitted
-continue. Failure pauses automatic follow-up until explicit mode rearming.
-Document removal invalidates callback lifetime tokens. New Mode defaults to Manual.
-Automatic mode is interactive latest-input behavior, not a lossless optimization queue.
-A fingerprint prevents showing old results for changed inputs. The prototype does not
-queue optimization jobs, cancel builds or lock out other applications using PLAXIS.
-One Rhino process owns its own port-lock registry.
+ActionAutomation shares input identity, lifetime checks and port failure-pause handling.
+Manual dispatches native work in the background, with UI progress/completion callbacks.
+Automatic executes Build, Calculate and result reads synchronously inside SolveInstance:
+SynchronousEvaluation runs the adapter on a worker without the caller's synchronization
+context, then waits for completion. The automatic callback is a no-op; it never calls Rhino,
+ScheduleSolution or InvokeOnUiThread. Output values are assigned before SolveInstance returns.
+Automatic has no debounce, polling, deferred evaluation or latest-input queue. Unchanged
+successful current snapshots may be reused; superseded build/solve receipts are reevaluated.
+Rhino may be unresponsive during evaluation. Native HTTP timeouts still bound requests.
+Do not synchronously wait for an old Manual job: an occupied port produces an explicit
+failure without placeholder objectives. Finish Manual jobs before starting the optimizer.
+The atomic PortJobs reservation protects Input and Output phase selection within this
+process. A native failure pauses automatic work on the port before releasing it. Explicit
+Manual -> Automatic recovery is required after inspecting PLAXIS. Missing or invalid
+upstream receipts cannot produce numerical results. This does not itself guarantee that
+Octopus stops its entire search on failed objectives; that behavior requires native testing.
+Existing Mode labels, port indexes and GUIDs remain unchanged. Manual stays the default.
+The new synchronous path addresses the installed Octopus evaluator's ComputeData ->
+VolatileData sequence; native Octopus acceptance remains pending.
 
 Custom GH data are transient and regenerated from upstream components when a document
 solves. They are not a file persistence format. Password panels still belong to the saved
