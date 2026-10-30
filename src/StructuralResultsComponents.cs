@@ -12,12 +12,15 @@ namespace GeoHopper
     public abstract class StructuralResultsComponent : DefinitionComponent
     {
         private readonly bool anchor;
-        private bool previousTrigger,busy;
+        private bool busy;
+        private ActionAutomation automation;
+        /// <summary>Creates the shared action scheduler on first use.</summary>
+        private ActionAutomation Automation { get { return automation??(automation=new ActionAutomation(this)); } }
         private string status="Ready.",resultKey="";
         private StructuralReadResult result;
         /// <summary>Creates a plate or anchor reader; construction does not contact PLAXIS.</summary>
         protected StructuralResultsComponent(bool isAnchor):base(isAnchor?"Anchor Results":"Plate Results",isAnchor?"AnchorResults":"PlateResults",
-            "Reads native nodal structural results from a successfully calculated phase. Explicit Read button required.","Results") { anchor=isAnchor; }
+            "Reads native nodal structural results from a successfully calculated phase. Manual or automatic result requests.","Results") { anchor=isAnchor; }
         /// <inheritdoc/>
         protected override void RegisterInputParams(GH_InputParamManager p)
         {
@@ -26,6 +29,8 @@ namespace GeoHopper
             p.AddTextParameter("Phase","Phase","Phase ID; empty selects the final phase",GH_ParamAccess.item,"");
             p.AddTextParameter("Structure ID","ID","Exact Plate or Anchor definition ID",GH_ParamAccess.item);
             p.AddBooleanParameter("Read","Read","Button: read once without calculating",GH_ParamAccess.item,false);
+            p.AddTextParameter("Mode","Mode","Manual: button. Automatic: process new valid inputs; button ignored.",GH_ParamAccess.item,"Manual");
+            p[5].Optional=true;
         }
         /// <inheritdoc/>
         protected override void RegisterOutputParams(GH_OutputParamManager p)
@@ -57,33 +62,36 @@ namespace GeoHopper
         {
             try
             {
-                bool trigger=false; d.GetData(4,ref trigger); bool rising=trigger&&!previousTrigger; previousTrigger=trigger;
+                bool trigger=false; d.GetData(4,ref trigger); string mode="Manual"; d.GetData(5,ref mode);
+                bool automatic=BuildTrigger.IsAutomatic(mode);
                 var receipt=Read<CalculationReceipt>(d,0); var connection=Read<ConnectionData>(d,1);
                 string phase="",id=""; if(!d.GetData(2,ref phase)||!d.GetData(3,ref id)) return;
                 var request=new StructuralRequest(receipt,phase,id,anchor);
                 string key=Rules.Hash(request.Fingerprint+"|"+connection.Fingerprint);
-                if(rising&&!busy)
+                if(Automation.Observe(mode,key,trigger,busy,connection.Port,ModelBuilder.IsCurrent(receipt,connection)))
                 {
                     var doc=OnPingDocument(); if(doc==null) return;
+                    int token=Automation.Lifetime;
                     busy=true; result=null; status="Starting structural result read...";
                     Task.Run(async delegate
                     {
                         Action<string> progress=message=>RhinoApp.InvokeOnUiThread((Action)delegate
                         {
-                            if(OnPingDocument()!=doc) return;
-                            status=message; doc.ScheduleSolution(20,delegate(GH_Document g){ ExpireSolution(false); });
+                            if(!Automation.Current(doc,token)) return;
+                            status=message; Automation.Schedule(20);
                         });
-                        var completed=await ModelBuilder.ReadStructuralAsync(request,connection,progress).ConfigureAwait(false);
+                        var completed=await ModelBuilder.ReadStructuralAsync(request,connection,progress,automatic).ConfigureAwait(false);
                         RhinoApp.InvokeOnUiThread((Action)delegate
                         {
-                            busy=false; if(OnPingDocument()!=doc) return;
-                            result=completed; resultKey=key;
-                            doc.ScheduleSolution(1,delegate(GH_Document g){ ExpireSolution(false); });
+                            busy=false; if(!Automation.Current(doc,token)) { result=null; Automation.Schedule(1); return; }
+                            result=completed.Deferred&&automatic?null:completed; resultKey=key;
+                            Automation.Complete(completed.Deferred&&automatic);
                         });
                     });
                 }
-                bool valid=!busy&&result!=null&&key==resultKey;
-                d.SetData(0,valid&&result.Success); d.SetData(1,busy?status:valid?result.Summary:"Ready. Calculate, then press Read.");
+                bool valid=!busy&&result!=null&&key==resultKey&&(!result.Success||ModelBuilder.IsCurrent(receipt,connection));
+                string error=Automation.PauseError.Length>0?Automation.PauseError:valid?result.Error:"";
+                d.SetData(0,valid&&result.Success); d.SetData(1,busy?status:Automation.PauseError.Length>0?Automation.Idle("Read "):valid?result.Summary:Automation.Idle("Read"));
                 if(valid&&result.Success)
                 {
                     var rows=result.Snapshot.Rows;
@@ -100,10 +108,15 @@ namespace GeoHopper
                         d.SetDataList(8,rows.Select(x=>x.N)); d.SetDataList(9,rows.Select(x=>x.Q)); d.SetDataList(10,rows.Select(x=>x.M));
                     }
                 }
-                d.SetData(anchor?8:11,valid?result.Error:"");
-                Message=busy?"Reading...":valid&&result.Success?"Read":valid?"Failed":"Ready";
-                if(valid&&!String.IsNullOrEmpty(result.Error)) AddRuntimeMessage(GH_RuntimeMessageLevel.Error,result.Error);
-            } catch(Exception ex) { Report(ex); }
+                d.SetData(anchor?8:11,error);
+                Message=Automation.Prefix+(Automation.PauseError.Length>0?"Paused":busy?"Reading...":valid&&result.Success?"Read":valid?"Failed":"Ready");
+                if(!String.IsNullOrEmpty(error)) AddRuntimeMessage(GH_RuntimeMessageLevel.Error,error);
+            } catch(Exception ex) { Automation.Invalidate(); Report(ex); }
+        }
+        /// <summary>Invalidates delayed callbacks on removal; submitted native work may finish.</summary>
+        public override void RemovedFromDocument(GH_Document document)
+        {
+            Automation.Remove(); result=null; base.RemovedFromDocument(document);
         }
     }
 

@@ -116,6 +116,9 @@ if __name__=='__main__':
             r=run(inp,out,folder,anchor=True)
             check('Modern anchor N is read per individual anchor',r['Success'] and len(r['Rows'])==2 and all(x['N']==-9000 for x in r['Rows']))
             check('Anchor reader uses modern result name',any('ResultTypes.NodeToNodeAnchor.N ' in c for c in commands) and len(commands)==3)
+            for anchor in (False, True):
+                r=run(inp,out,folder,anchor=anchor,mode='structural-'+('anchor' if anchor else 'plate')+'-automatic')
+                check('Automatic structural workflow: '+('anchor' if anchor else 'plate'),r['Success'] and len(r['Rows'])==(2 if anchor else 5))
             for option in ('wrong_force','wrong_length','wrong_phase','wrong_source','missing_source','empty_parts','duplicate_part'):
                 r=run(inp,out,folder,**{option:True})
                 check(option+' blocks all numerical queries',not r['Success'] and not r['Rows'] and not commands)

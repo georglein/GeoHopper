@@ -12,7 +12,7 @@ namespace GeoHopper
     /// <summary>All-or-nothing result read; failure never exposes a partial set of numerical objectives.</summary>
     internal sealed class ResultsReadResult
     {
-        internal bool Success;
+        internal bool Success, Deferred;
         internal string Error="",Summary="";
         internal readonly List<PointResultData> Samples=new List<PointResultData>();
     }
@@ -48,10 +48,10 @@ namespace GeoHopper
         }
 
         /// <summary>Verifies project provenance and reads unsmoothed total continuum displacements from the selected final phase step.</summary>
-        internal static async Task<ResultsReadResult> ReadResultsAsync(ResultsRequest request,ConnectionData connection,Action<string> report)
+        internal static async Task<ResultsReadResult> ReadResultsAsync(ResultsRequest request,ConnectionData connection,Action<string> report,bool automatic=false)
         {
             var result=new ResultsReadResult();
-            if(!Active.TryAdd(connection.Port,0)) { result.Error="Another GeoHopper job is using this PLAXIS port."; return result; }
+            if(!PortJobs.TryEnter(connection.Port,automatic)) { result.Deferred=true; result.Error="PLAXIS connection is busy or automatic work is paused."; return result; }
             string stage="Validating calculated model";
             try
             {
@@ -116,7 +116,7 @@ namespace GeoHopper
                 result.Error=(stage+"\n"+(ex is TaskCanceledException?"Result request timed out. Inspect PLAXIS Output and retry explicitly.":ex.Message)).Replace(connection.Password,"[password]");
                 result.Summary="No result values returned.";
             }
-            finally { byte ignored; Active.TryRemove(connection.Port,out ignored); }
+            finally { PortJobs.Exit(connection.Port,result.Success?"":result.Error); }
             return result;
         }
 

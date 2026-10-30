@@ -34,7 +34,7 @@ model class exists. This foundation can also describe other 2D continuum models.
 
 1. Validate definitions locally without contacting PLAXIS.
 2. Capture an immutable model/connection/folder/save-policy snapshot on a rising Build edge.
-3. Acquire the in-process lock for that local port.
+3. Acquire the atomic PortJobs reservation for that local port.
 4. Read Project.Title and require the deliberate GeoHopper:<model ID> marker.
 5. Resolve a unique New file path or fixed Replace file path, then create a fresh project.
    Do not pre-save the old in-memory model or create model backups.
@@ -66,6 +66,14 @@ The legacy BackupFile field remains empty for GH output compatibility.
 Save mode and normalized base filename participate in the component result fingerprint.
 
 ## UI and data lifetime
+
+ActionAutomation shares debounce, lifetime checks and port waiting across Build, Calculate
+and all readers. The adapter atomically reserves PortJobs before accessing Input or Output;
+contenders return Deferred without HTTP. Automatic components reevaluate current inputs
+rather than queueing captured stale snapshots. Failures publish a connection-wide pause
+before releasing the reservation. Explicit idle recovery advances a generation so waiting
+components can retry. Receipt identity is checked at adapter entry and UI publication.
+This lock coordinates one Rhino process only; it does not control other PLAXIS clients.
 
 HTTP work runs off the Rhino UI thread. Progress/completion is dispatched to Rhino and
 schedules a Grasshopper solution. Buttons do not continuously submit work.

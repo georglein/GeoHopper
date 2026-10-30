@@ -216,6 +216,8 @@ if __name__ == "__main__":
             check("Failure retains per-phase status", len(r["Status"]) == 2 and "FAILED" in r["Status"][-1])
             r = run(server.server_port, folder, wrong_file=True)
             check("Different open project refused before calculation", r["BuildSuccess"] and not r["Success"] and not any(c.startswith("calculate ") for c in commands))
+            r = run(server.server_port, folder, mode="automatic")
+            check("Automatic adapter build and solve complete", r["BuildSuccess"] and r["Success"])
             r = run(server.server_port, folder, mode="replace")
             check("Fixed-path build receipt supports calculation", r["BuildSuccess"] and r["Success"])
             r = run(server.server_port, folder, mode="replace-stale")

@@ -117,10 +117,10 @@ namespace GeoHopper
         }
 
         /// <summary>Verifies project provenance and reads complete structural nodal arrays from the selected final phase step.</summary>
-        internal static async Task<StructuralReadResult> ReadStructuralAsync(StructuralRequest request,ConnectionData connection,Action<string> report)
+        internal static async Task<StructuralReadResult> ReadStructuralAsync(StructuralRequest request,ConnectionData connection,Action<string> report,bool automatic=false)
         {
             var result=new StructuralReadResult();
-            if(!Active.TryAdd(connection.Port,0)) { result.Error="Another GeoHopper job is using this PLAXIS port."; return result; }
+            if(!PortJobs.TryEnter(connection.Port,automatic)) { result.Deferred=true; result.Error="PLAXIS connection is busy or automatic work is paused."; return result; }
             string stage="Validating calculated model";
             try
             {
@@ -207,7 +207,7 @@ namespace GeoHopper
                 result.Error=(stage+"\n"+(ex is TaskCanceledException?"Result request timed out. Inspect PLAXIS Output and retry explicitly.":ex.Message)).Replace(connection.Password,"[password]");
                 result.Summary="No result values returned.";
             }
-            finally { byte ignored; Active.TryRemove(connection.Port,out ignored); }
+            finally { PortJobs.Exit(connection.Port,result.Success?"":result.Error); }
             return result;
         }
 

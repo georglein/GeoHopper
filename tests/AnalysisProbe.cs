@@ -262,13 +262,13 @@ internal static class AnalysisProbe
         if(args.Length==0) { Core(); PlateCore(); ExcavationCore(); AnchorCore(); return 0; }
         Console.InputEncoding=new System.Text.UTF8Encoding(false);
         var connection=new ConnectionData("127.0.0.1",Int32.Parse(args[0]),Console.ReadLine());
-        var build=ModelBuilder.BuildAsync(args[2]=="struts"?StrutDemo():args[2]=="excavation"?ExcavationDemo():args[2]=="plates"?PlateDemo():Demo(),connection,args[1],s=>{},args[2].StartsWith("replace")?"Replace file":"New file").GetAwaiter().GetResult();
+        var build=ModelBuilder.BuildAsync(args[2]=="struts"?StrutDemo():args[2]=="excavation"?ExcavationDemo():args[2]=="plates"?PlateDemo():Demo(),connection,args[1],s=>{},args[2].StartsWith("replace")?"Replace file":"New file","",args[2]=="automatic").GetAwaiter().GetResult();
         CalculationResult calc=null;
         if(build.Success && build.Receipt!=null)
         {
             if(args[2]=="stale" || args[2]=="replace-stale")
-                ModelBuilder.BuildAsync(Demo(),connection,args[1],s=>{},args[2].StartsWith("replace")?"Replace file":"New file").GetAwaiter().GetResult();
-            calc=ModelBuilder.CalculateAsync(build.Receipt,connection,1,args[2]=="output",s=>{}).GetAwaiter().GetResult();
+                ModelBuilder.BuildAsync(Demo(),connection,args[1],s=>{},args[2].StartsWith("replace")?"Replace file":"New file","",args[2]=="automatic").GetAwaiter().GetResult();
+            calc=ModelBuilder.CalculateAsync(build.Receipt,connection,1,args[2]=="output",s=>{},args[2]=="automatic").GetAwaiter().GetResult();
         }
         Console.WriteLine(new JavaScriptSerializer().Serialize(new{
             BuildSuccess=build.Success,BuildError=build.Error,HasReceipt=build.Receipt!=null,

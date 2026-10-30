@@ -74,7 +74,7 @@ namespace GeoHopper
     /// <summary>Completion snapshot with saved paths and semantic object mapping.</summary>
     internal sealed class BuildResult
     {
-        internal bool Success;
+        internal bool Success, Deferred;
         internal BuildReceipt Receipt;
         // The legacy backup output stays empty to preserve existing GH output indexes.
         internal string Error="", ProjectFile="", BackupFile="", Summary="";
@@ -83,7 +83,7 @@ namespace GeoHopper
     /// <summary>Serializes model-writing jobs per local PLAXIS port and saves rebuilt managed projects.</summary>
     internal static partial class ModelBuilder
     {
-        private static readonly ConcurrentDictionary<int, byte> Active = new ConcurrentDictionary<int, byte>();
+
         /// <summary>Returns the explicit project title required before GeoHopper is allowed to rebuild a project.</summary>
         internal static string Marker(ModelData model) { return "GeoHopper:"+model.Id; }
 
@@ -93,12 +93,12 @@ namespace GeoHopper
         /// Never retries writes after timeouts because the server may already have executed them.
         /// </summary>
         internal static async Task<BuildResult> BuildAsync(ModelData model, ConnectionData connection,
-            string folder, Action<string> progress, string saveMode="New file", string baseFilename="")
+            string folder, Action<string> progress, string saveMode="New file", string baseFilename="", bool automatic=false)
         {
             var result=new BuildResult();
             string stage="Validating build inputs";
             Action<string> report=message=> { stage=message; progress(message); };
-            if(!Active.TryAdd(connection.Port,0)) { result.Error="Another GeoHopper build is already using this PLAXIS port."; return result; }
+            if(!PortJobs.TryEnter(connection.Port,automatic)) { result.Deferred=true; result.Error="PLAXIS connection is busy or automatic work is paused."; return result; }
             try
             {
                 if(String.IsNullOrWhiteSpace(folder) || !Path.IsPathRooted(folder) || Path.GetPathRoot(folder).Length<3)
@@ -213,7 +213,7 @@ namespace GeoHopper
                 result.ProjectFile="";
                 result.Summary="Build failed. No completed model is reported.";
             }
-            finally { byte ignored; Active.TryRemove(connection.Port,out ignored); }
+            finally { PortJobs.Exit(connection.Port,result.Success?"":result.Error); }
             return result;
         }
 

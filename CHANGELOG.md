@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.0.0
+
+- Append Manual/Automatic Mode to Calculate, Read Results, Plate Results and Anchor Results.
+- Reuse one scheduling policy for all actions; no new components or icons.
+- Serialize Build, Calculate and all Output readers using atomic port reservations.
+- Defer automatic contention; pause the connection after actual failures until explicit recovery.
+- Include calculation settings in input identity and suppress stale receipt publication.
+- Record user acceptance of WP1 automatic Build; WP2 joint native acceptance remains pending.
+
 ## 0.10.0.0
 
 - Append Manual/Automatic Mode to Build Model; preserve existing ports and GUID.

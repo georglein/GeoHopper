@@ -121,10 +121,46 @@ internal static class ModelProbe
         Reject("Unknown trigger mode rejected",()=>BuildTrigger.IsAutomatic("Auto maybe"));
     }
 
+    /// <summary>Verifies exclusive access and failure pauses across all production adapter entry points.</summary>
+    private static void PortTests()
+    {
+        const int port=49199;
+        var connection=new ConnectionData("127.0.0.1",port,"test-only-key");
+        var model=new ModelData("Guard",new[]{new RegionData("Wall",Box(0,0,2,4),Concrete())},0);
+        Check("Port reservation succeeds once",PortJobs.TryEnter(port,true));
+        Check("Concurrent reservation is refused",!PortJobs.TryEnter(port,true));
+        Check("Busy build is deferred before HTTP",ModelBuilder.BuildAsync(model,connection,System.IO.Path.GetTempPath(),x=>{},"Replace file","Guard",true).GetAwaiter().GetResult().Deferred);
+        Check("Busy solve is deferred before receipt access",ModelBuilder.CalculateAsync(null,connection,1,false,x=>{},true).GetAwaiter().GetResult().Deferred);
+        Check("Busy point reader is deferred before receipt access",ModelBuilder.ReadResultsAsync(null,connection,x=>{},true).GetAwaiter().GetResult().Deferred);
+        Check("Busy structural reader is deferred before receipt access",ModelBuilder.ReadStructuralAsync(null,connection,x=>{},true).GetAwaiter().GetResult().Deferred);
+        PortJobs.Rearm(port); Check("Rearming never unlocks active job",PortJobs.Busy(port));
+        PortJobs.Exit(port,"Controlled solver failure");
+        Check("Failure releases lock but pauses automatic access",!PortJobs.Busy(port)&&!PortJobs.TryEnter(port,true));
+        Check("Pause retains diagnostic",PortJobs.Error(port)=="Controlled solver failure");
+        Check("Paused build performs no HTTP",ModelBuilder.BuildAsync(model,connection,System.IO.Path.GetTempPath(),x=>{},"Replace file","Guard",true).GetAwaiter().GetResult().Deferred);
+        Check("Paused solve performs no HTTP",ModelBuilder.CalculateAsync(null,connection,1,false,x=>{},true).GetAwaiter().GetResult().Deferred);
+        Check("Paused point read performs no HTTP",ModelBuilder.ReadResultsAsync(null,connection,x=>{},true).GetAwaiter().GetResult().Deferred);
+        Check("Paused structural read performs no HTTP",ModelBuilder.ReadStructuralAsync(null,connection,x=>{},true).GetAwaiter().GetResult().Deferred);
+        int epoch=PortJobs.Epoch(port); PortJobs.Rearm(port);
+        Check("Explicit rearm clears pause and advances generation",PortJobs.Error(port)==""&&PortJobs.Epoch(port)==epoch+1);
+        Check("Automatic access resumes after rearm",PortJobs.TryEnter(port,true));
+        PortJobs.Exit(port,"Another controlled failure");
+        Check("Explicit manual action can recover idle paused port",PortJobs.TryEnter(port,false)&&PortJobs.Error(port)=="");
+        PortJobs.Exit(port,"");
+        int winners=0;
+        System.Threading.Tasks.Parallel.For(0,32,i=>{ if(PortJobs.TryEnter(port,true)) Interlocked.Increment(ref winners); });
+        Check("Parallel contenders acquire exactly one reservation",winners==1);
+        PortJobs.Exit(port,"");
+        var t=new BuildTrigger(); t.Observe(true,"A",false,false,0); t.Observe(true,"A",false,false,500);
+        t.Retry(); t.Observe(true,"B",false,false,600);
+        Check("Deferred attempt reevaluates latest inputs",!t.Start&&t.WaitMilliseconds==500);
+        t.Observe(true,"B",false,false,1100); Check("Deferred latest input eventually starts",t.Start);
+    }
+
     /// <summary>Runs local assertions with no arguments or transfers a fixed model to a test server.</summary>
     public static int Main(string[] args)
     {
-        if(args.Length==0) { CoreTests(); TriggerTests(); return 0; }
+        if(args.Length==0) { CoreTests(); TriggerTests(); PortTests(); return 0; }
         Console.InputEncoding=new System.Text.UTF8Encoding(false);
         string password=Console.ReadLine();
         var model=new ModelData("Demo",new[]{

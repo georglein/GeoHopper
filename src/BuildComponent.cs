@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Diagnostics;
 using System.Threading.Tasks;
 using Grasshopper.Kernel;
 using Rhino;
@@ -11,9 +10,9 @@ namespace GeoHopper
     public sealed class BuildComponent : DefinitionComponent
     {
         private bool busy;
-        private readonly BuildTrigger triggerPolicy=new BuildTrigger();
-        private readonly Stopwatch clock=Stopwatch.StartNew();
-        private int lifetime;
+        private ActionAutomation automation;
+        /// <summary>Creates the shared action scheduler on first use.</summary>
+        private ActionAutomation Automation { get { return automation??(automation=new ActionAutomation(this)); } }
         private string currentStatus="Ready.", resultKey="";
         private BuildResult result;
         /// <summary>Creates the model transfer component with explicit run-folder and button inputs.</summary>
@@ -57,66 +56,50 @@ namespace GeoHopper
                 data.GetData(4,ref saveMode); data.GetData(5,ref baseFilename);
                 var save=new ModelSaveOptions(saveMode,baseFilename,model.Id);
                 string key=Rules.Hash(model.Fingerprint+"|"+connection.Fingerprint+"|"+folder+"|"+save.Mode+"|"+save.BaseFilename);
-                triggerPolicy.Observe(automatic,key,trigger,busy,clock.ElapsedMilliseconds);
-                var currentDocument=OnPingDocument();
-                if(triggerPolicy.WaitMilliseconds>0 && currentDocument!=null)
-                    Schedule(currentDocument,triggerPolicy.WaitMilliseconds);
-                if(triggerPolicy.Start)
+                if(Automation.Observe(mode,key,trigger,busy,connection.Port,true))
                 {
                     var doc=OnPingDocument(); if(doc==null) return;
-                    int jobLifetime=lifetime;
+                    int jobLifetime=Automation.Lifetime;
                     busy=true; result=null; currentStatus="Starting build...";
                     Task.Run(async delegate
                     {
                         Action<string> progress=message=>RhinoApp.InvokeOnUiThread((Action)delegate
                         {
-                            if(OnPingDocument()!=doc || lifetime!=jobLifetime) return;
+                            if(!Automation.Current(doc,jobLifetime)) return;
                             currentStatus=message;
-                            Schedule(doc,20);
+                            Automation.Schedule(20);
                         });
-                        var completed=await ModelBuilder.BuildAsync(model,connection,folder,progress,save.Mode,save.BaseFilename).ConfigureAwait(false);
+                        var completed=await ModelBuilder.BuildAsync(model,connection,folder,progress,save.Mode,save.BaseFilename,automatic).ConfigureAwait(false);
                         RhinoApp.InvokeOnUiThread((Action)delegate
                         {
                             busy=false;
-                            if(lifetime!=jobLifetime || OnPingDocument()!=doc)
+                            if(!Automation.Current(doc,jobLifetime))
                             {
                                 result=null;
-                                var attached=OnPingDocument(); if(attached!=null) Schedule(attached,1);
+                                var attached=OnPingDocument(); if(attached!=null) Automation.Schedule(1);
                                 return;
                             }
-                            result=completed; resultKey=key;
-                            if(!completed.Success) triggerPolicy.PauseAfterFailure();
-                            Schedule(doc,1);
+                            result=completed.Deferred&&automatic?null:completed; resultKey=key;
+                            Automation.Complete(completed.Deferred&&automatic);
                         });
                     });
                 }
-                bool valid=!busy&&result!=null&&resultKey==key;
-                bool paused=automatic&&triggerPolicy.Paused;
-                string pauseInfo="Automatic paused after a failed build. Inspect PLAXIS, then switch to Manual and back to Automatic to retry.";
-                string error=paused&&result!=null?"Previous build failed: "+result.Error:valid?result.Error:"";
+                bool valid=!busy&&result!=null&&resultKey==key&&(result.Receipt==null||ModelBuilder.IsCurrent(result.Receipt,connection));
+                bool paused=Automation.PauseError.Length>0;
+                string pauseInfo="Automatic paused after a failed job on this connection. Inspect PLAXIS, then switch to Manual and back to Automatic to retry.";
+                string error=paused?Automation.PauseError:valid?result.Error:"";
                 data.SetData(0,valid&&result.Success);
                 data.SetData(1,busy?currentStatus:paused?pauseInfo:valid?result.Summary:(automatic?"Automatic: waiting for stable valid inputs.":"Manual: press Build."));
                 data.SetData(2,valid?result.ProjectFile:""); data.SetData(3,valid?result.BackupFile:""); data.SetData(4,error);
                 if(valid&&result.Success&&result.Receipt!=null) data.SetData(5,new DefinitionGoo<BuildReceipt>(result.Receipt));
-                Message=(automatic?"Automatic | ":"Manual | ")+(busy?"Building...":paused?"Paused":valid&&result.Success?"Built":valid?"Failed":triggerPolicy.WaitMilliseconds>0?"Waiting":"Ready");
+                Message=(automatic?"Automatic | ":"Manual | ")+(busy?"Building...":paused?"Paused":valid&&result.Success?"Built":valid?"Failed":"Waiting");
                 if(!String.IsNullOrEmpty(error)) AddRuntimeMessage(GH_RuntimeMessageLevel.Error,error);
-            } catch(Exception ex) { triggerPolicy.Invalidate(); Message="Invalid inputs"; Report(ex); }
+            } catch(Exception ex) { Automation.Invalidate(); Message="Invalid inputs"; Report(ex); }
         }
-        /// <summary>Schedules only recomputation; callbacks never capture a model or start a server write.</summary>
-        private void Schedule(GH_Document doc, int delay)
-        {
-            int scheduledLifetime=lifetime;
-            doc.ScheduleSolution(Math.Max(1,delay),delegate(GH_Document d)
-            {
-                if(OnPingDocument()==d && lifetime==scheduledLifetime && !Locked) ExpireSolution(false);
-            });
-        }
-
-        /// <summary>Invalidates delayed callbacks when removed; an already submitted native build may finish.</summary>
+        /// <summary>Invalidates pending callbacks on removal; submitted native work may finish.</summary>
         public override void RemovedFromDocument(GH_Document document)
         {
-            lifetime++; triggerPolicy.Invalidate(); result=null;
-            base.RemovedFromDocument(document);
+            Automation.Remove(); result=null; base.RemovedFromDocument(document);
         }
 
         /// <inheritdoc/>

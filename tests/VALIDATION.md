@@ -1,6 +1,6 @@
 # Validation scope
 
-The release build runs 334 automated assertions covering geometry/material validation,
+The release build runs 357 automated assertions covering geometry/material validation,
 analysis phases, encrypted Input/Output protocol handling, sampled results and numerical
 metrics. Icon dimensions and embedded resource presence are also checked during build.
 
@@ -122,3 +122,14 @@ The full protocol suite remains in place; all 23 existing icons are retained.
 These tests do not exercise the live GH scheduler, saved-document migration or PLAXIS UI.
 See docs/WP1-AUTOMATIC-BUILD-TEST.md for required interactive acceptance. Calculate and
 result readers remain manual; this is not an Octopus-compatible evaluation handshake yet.
+
+## Optimization WP2: automatic analysis and results (0.11.0.0)
+
+Adds 19 reservation/recovery assertions, including concurrent contenders and deferred
+production Build/Calculate/point/structural entry points without HTTP. Four encrypted
+workflow assertions exercise automatic build/solve and point/plate/anchor results.
+Existing failure, stale-receipt and protocol regressions remain in the full suite.
+WP1 was accepted by the maintainer: slider changes during a run are applied afterwards,
+and switching back to Manual works. WP2 live scheduling and native acceptance are pending.
+No automated test executes the PLAXIS FE engine or the live GH scheduler.
+See docs/WP2-AUTOMATIC-ANALYSIS-TEST.md for gravity-wall and excavation checks.

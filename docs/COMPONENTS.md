@@ -196,7 +196,7 @@ After a build failure, Automatic pauses even if newer inputs are waiting. Inspec
 and rearm via Manual then Automatic; no automatic retries are performed.
 Automatic is persisted through the Mode input: reopening an enabled document may build.
 This is an interactive latest-input workflow, not an Octopus evaluation handshake.
-Calculate and result readers remain manual in this work package.
+Calculate and all result readers also support this mode from 0.11.0.0.
 
 Before the first build, deliberately open a new dedicated PLAXIS Input project and set
 its **Title** to **GeoHopper:<Model ID>**, e.g. GeoHopper:WallDemo. Do not mark a valuable
@@ -341,6 +341,7 @@ Category: Analysis. GUID: 84a71ed2-4b66-4ce5-972f-c35bab71ed10.
 | Calculate | Button; rising edge starts one job |
 | Open Output | True; opens final phase after all phases succeed |
 | Timeout [min] | 30; 1 to 180 minutes per request |
+| Mode | Manual (default) or Automatic; appended after Timeout |
 
 | Output | Meaning |
 |---|---|
@@ -388,6 +389,7 @@ Category: Results. GUID: 84a71ed2-4b66-4ce5-972f-c35bab71ed12.
 | Phase | Phase ID; empty selects the last prepared phase |
 | Points | Flattened list of 1 to 100 Result Point definitions with unique IDs |
 | Read | Button; rising edge starts one read, never a calculation |
+| Mode | Manual (default) or Automatic; appended after Read |
 
 | Output | Contract |
 |---|---|
@@ -591,7 +593,7 @@ inspect PLAXIS Output until the structural-results package is implemented.
 Category: Results. GUID: 84a71ed2-4b66-4ce5-972f-c35bab71ed20.
 
 Inputs in order: Calculated model, Connection, Phase (empty = final phase), Structure ID,
-Read (button). Phase and ID refer to the immutable calculated model; the plate must be active.
+Read (button), Mode (Manual by default, or Automatic). Mode is appended after Read. Phase and ID refer to the immutable calculated model; the plate must be active.
 Outputs in order: Success, Info, Results, Parts, X [m], Y [m], Ux [m], Uy [m],
 N [N/m], Q [N/m], M [N m/m], Error.
 
@@ -631,3 +633,24 @@ produces a separate polyline. Coincident nodes with matching displacements are c
 for display only; conflicting displacements are rejected. Polylines connect native nodes
 and do not interpolate FE shape functions. Scaling is visual and never modifies values.
 Use Grasshopper Custom Preview to colour the two curve outputs independently.
+
+## Shared action modes (0.11.0.0)
+
+Build Model, Calculate, Read Results, Plate Results and Anchor Results expose the same
+explicit Manual/Automatic mode. Existing GUIDs and port indexes are preserved. Calculate
+and the three readers append Mode at input index 5. Insert a fresh component and reconnect
+existing wires if an old saved GH document does not show the appended input.
+Manual uses the rising button edge. Automatic ignores the button, debounces valid input
+changes for 500 ms and waits for the shared Input-port reservation. Calculate fingerprints
+include build ID, connection, timeout and Open Output; reader fingerprints include solve ID,
+phase and points/structure. Changing these settings can therefore start a new automatic job.
+All four action types share one atomic port reservation, including Output access. Readers
+with different selected phases are serialized so they cannot switch each other's Output phase.
+Busy automatic attempts are deferred, not treated as calculation failures. Only the latest
+inputs are evaluated after waiting. No old numerical result is published for a stale receipt.
+A native failure pauses automatic work across this connection before releasing the lock.
+Inspect PLAXIS, then explicitly switch Manual -> Automatic (preferably using one shared
+Value List for the chain) or run a manual recovery action. Invalid input definitions do not
+contact PLAXIS. Switching to Manual does not cancel native work already in flight.
+Automatic settings persist in saved GH definitions and can run when reopened. This remains
+an interactive latest-input workflow; Octopus synchronization is not implemented yet.

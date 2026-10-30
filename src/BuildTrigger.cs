@@ -48,6 +48,9 @@ namespace GeoHopper
             if(Start) { attemptedKey=key; runningKey=key; }
         }
 
+        /// <summary>Allows one explicit retry after contention or a connection-wide rearm.</summary>
+        internal void Retry() { attemptedKey=null; Paused=false; Start=false; }
+
         /// <summary>Stops automatic follow-up after failure until an explicit mode change.</summary>
         internal void PauseAfterFailure() { Paused=true; Start=false; WaitMilliseconds=0; }
 
@@ -55,6 +58,58 @@ namespace GeoHopper
         internal void Invalidate()
         {
             observedKey=null; Start=false; WaitMilliseconds=0;
+        }
+    }
+}
+
+namespace GeoHopper
+{
+    /// <summary>Process-local exclusive port access and shared automatic pause, independent of Rhino.</summary>
+    internal static class PortJobs
+    {
+        /// <summary>Mutable state protected by the registry lock.</summary>
+        private sealed class State
+        {
+            internal bool Busy;
+            internal string Error="";
+            internal int Epoch;
+        }
+        private static readonly object Sync=new object();
+        private static readonly System.Collections.Generic.Dictionary<int,State> States=
+            new System.Collections.Generic.Dictionary<int,State>();
+        /// <summary>Gets a state while the caller holds Sync.</summary>
+        private static State Get(int port)
+        {
+            State state;
+            if(!States.TryGetValue(port,out state)) { state=new State(); States.Add(port,state); }
+            return state;
+        }
+        /// <summary>Atomically reserves an idle port; automatic work cannot bypass a failure pause.</summary>
+        internal static bool TryEnter(int port,bool automatic)
+        {
+            lock(Sync)
+            {
+                var s=Get(port);
+                if(s.Busy || (automatic && s.Error.Length>0)) return false;
+                if(!automatic && s.Error.Length>0) { s.Error=""; s.Epoch++; }
+                s.Busy=true; return true;
+            }
+        }
+        /// <summary>Records failure before releasing the port, closing the follow-up race.</summary>
+        internal static void Exit(int port,string error)
+        {
+            lock(Sync) { var s=Get(port); if(!String.IsNullOrEmpty(error)) s.Error=error; s.Busy=false; }
+        }
+        /// <summary>Reports occupation by any build, solve or result read.</summary>
+        internal static bool Busy(int port) { lock(Sync) return Get(port).Busy; }
+        /// <summary>Returns the sanitized failure that pauses automatic work on this port.</summary>
+        internal static string Error(int port) { lock(Sync) return Get(port).Error; }
+        /// <summary>Returns the explicit recovery generation.</summary>
+        internal static int Epoch(int port) { lock(Sync) return Get(port).Epoch; }
+        /// <summary>Explicitly resumes an idle port after the user inspected PLAXIS.</summary>
+        internal static void Rearm(int port)
+        {
+            lock(Sync) { var s=Get(port); if(!s.Busy && s.Error.Length>0) { s.Error=""; s.Epoch++; } }
         }
     }
 }

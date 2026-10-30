@@ -60,17 +60,18 @@ internal static class ResultsProbe
         if(args[2].StartsWith("structural")) return StructuralProbe.Run(args);
         Console.InputEncoding=new System.Text.UTF8Encoding(false);
         var connection=new ConnectionData("127.0.0.1",Int32.Parse(args[0]),Console.ReadLine());
-        var build=ModelBuilder.BuildAsync(AnalysisProbe.Demo(),connection,args[1],s=>{}).GetAwaiter().GetResult();
+        bool automatic=args[2]=="automatic";
+        var build=ModelBuilder.BuildAsync(AnalysisProbe.Demo(),connection,args[1],s=>{},"New file","",automatic).GetAwaiter().GetResult();
         CalculationResult calc=null; ResultsReadResult read=null;
         if(build.Success)
         {
-            calc=ModelBuilder.CalculateAsync(build.Receipt,connection,1,false,s=>{}).GetAwaiter().GetResult();
+            calc=ModelBuilder.CalculateAsync(build.Receipt,connection,1,false,s=>{},automatic).GetAwaiter().GetResult();
             if(calc.Success)
             {
                 var request=new ResultsRequest(calc.Receipt,"",new[]{new ResultPointData("Base","Wall",new XY(1,.2)),new ResultPointData("Top","Wall",new XY(1,1.8))});
                 if(args[2]=="stale") ModelBuilder.BuildAsync(AnalysisProbe.Demo(),connection,args[1],s=>{}).GetAwaiter().GetResult();
-                if(args[2]=="recalculate") ModelBuilder.CalculateAsync(build.Receipt,connection,1,false,s=>{}).GetAwaiter().GetResult();
-                read=ModelBuilder.ReadResultsAsync(request,connection,s=>{}).GetAwaiter().GetResult();
+                if(args[2]=="recalculate") ModelBuilder.CalculateAsync(build.Receipt,connection,1,false,s=>{},automatic).GetAwaiter().GetResult();
+                read=ModelBuilder.ReadResultsAsync(request,connection,s=>{},automatic).GetAwaiter().GetResult();
             }
         }
         Console.WriteLine(new JavaScriptSerializer().Serialize(new{

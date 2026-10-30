@@ -115,3 +115,21 @@ Native acceptance is pending; use docs/WP1-AUTOMATIC-BUILD-TEST.md with the grav
 Build passed all 334 assertions and validated 23 embedded icons. Installed 0.10.0.0
 with Rhino closed; previous plugin binaries: artifacts/backups/20261029-103129-352.
 No GitHub push performed. Interactive acceptance remains pending.
+
+## Optimization WP1 acceptance
+
+The maintainer confirmed Automatic builds, latest slider changes after an active build,
+and switching back to Manual. This confirms the jointly exercised WP1 behavior only.
+
+## Optimization WP2: automatic calculation and result readers (0.11.0.0)
+
+Checkpoint: beb0075. Branch: codex/automatic-analysis-wp2.
+No new components. Mode is appended to Calculate, Read Results, Plate Results and Anchor
+Results; default Manual. Shared ActionAutomation reuses debounce/lifecycle behavior and
+PortJobs coordinates Build, Calculate and all Output readers atomically. Busy automatic
+requests defer; actual failures pause the connection until explicit recovery. Calculate
+identity now includes timeout and Open Output; stale successful snapshots are suppressed.
+Native joint acceptance is pending; see docs/WP2-AUTOMATIC-ANALYSIS-TEST.md.
+Build passed all 357 assertions and validated all 23 embedded icons. Installed 0.11.0.0
+with Rhino closed. Previous plugin binaries: artifacts/backups/20261030-123455-968.
+No GitHub push. Live GH/PLAXIS acceptance remains pending.

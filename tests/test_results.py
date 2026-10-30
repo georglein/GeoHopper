@@ -90,6 +90,8 @@ if __name__ == "__main__":
             check("Signed displacement values survive Output decoding", r["Samples"][0]["Ux"] == -.002 and r["Samples"][0]["Uy"] == -.01)
             check("Equal sampled translations give zero chord rotation", r["Rotation"] == 0)
             check("Reads use explicit unsmoothed interpolation", len(output_commands) == 4 and all(c.endswith("False") for c in output_commands))
+            r = run(input_server, output_server, folder, mode="automatic")
+            check("Automatic build solve and point read return complete samples", r["Success"] and len(r["Samples"]) == 2)
             r = run(input_server, output_server, folder, legacy_values=True)
             check("Legacy scalar responses remain supported", r["Success"])
             for option, text in [("wrong_output", "Output project"), ("wrong_units", "length unit"),

@@ -27,7 +27,7 @@ namespace GeoHopper
     /// <summary>Calculation status for an exact build receipt, including one status line per requested phase.</summary>
     internal sealed class CalculationResult
     {
-        internal bool Success;
+        internal bool Success, Deferred;
         internal string Error="",Summary="",ProjectFile="";
         internal CalculationReceipt Receipt;
         internal readonly List<string> PhaseStatus=new List<string>();
@@ -153,15 +153,30 @@ namespace GeoHopper
             return result;
         }
 
+        /// <summary>Checks process-local build identity without contacting PLAXIS.</summary>
+        internal static bool IsCurrent(BuildReceipt receipt,ConnectionData connection)
+        {
+            string latest;
+            return receipt!=null && receipt.ConnectionFingerprint==connection.Fingerprint &&
+                Latest.TryGetValue(connection.Port,out latest) && latest==receipt.RunId;
+        }
+        /// <summary>Checks both build and solve identity; a new solve invalidates older result snapshots.</summary>
+        internal static bool IsCurrent(CalculationReceipt receipt,ConnectionData connection)
+        {
+            string solve;
+            return receipt!=null && IsCurrent(receipt.Build,connection) &&
+                Solved.TryGetValue(connection.Port,out solve) && solve==receipt.SolveId;
+        }
+
         /// <summary>
         /// Calculates one prepared phase at a time and reads native result codes. A receipt from an old
         /// build, another endpoint or another open project is refused before calculation starts.
         /// </summary>
         internal static async Task<CalculationResult> CalculateAsync(BuildReceipt receipt,ConnectionData connection,
-            int timeoutMinutes,bool openOutput,Action<string> progress)
+            int timeoutMinutes,bool openOutput,Action<string> progress,bool automatic=false)
         {
             var result=new CalculationResult();
-            if(!Active.TryAdd(connection.Port,0)) { result.Error="Another GeoHopper job is using this PLAXIS port."; return result; }
+            if(!PortJobs.TryEnter(connection.Port,automatic)) { result.Deferred=true; result.Error="PLAXIS connection is busy or automatic work is paused."; return result; }
             string stage="Validating calculation receipt";
             try
             {
@@ -220,7 +235,7 @@ namespace GeoHopper
                     ex.Message)).Replace(connection.Password,"[password]");
                 result.Summary="Calculation did not complete successfully.";
             }
-            finally { byte ignored; Active.TryRemove(connection.Port,out ignored); }
+            finally { PortJobs.Exit(connection.Port,result.Success?"":result.Error); }
             return result;
         }
     }

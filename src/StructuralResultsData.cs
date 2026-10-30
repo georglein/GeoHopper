@@ -107,7 +107,7 @@ namespace GeoHopper
     /// <summary>Failure contains no partial snapshot.</summary>
     internal sealed class StructuralReadResult
     {
-        internal bool Success;
+        internal bool Success, Deferred;
         internal string Error="",Summary="";
         internal StructuralSnapshot Snapshot;
     }
