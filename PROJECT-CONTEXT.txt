@@ -44,3 +44,9 @@ close before Build/recalculation, without terminating processes. Open Output nam
 Lifecycle log: GeoHopper-output.log beside run files. Native acceptance and resource trend
 remain pending. See docs/OUTPUT-SESSION-TEST.md. Checkpoint 5a2599f, branch
 codex/output-session-lifecycle. Point-load components remain included. SSR is only planned.
+
+
+Output lifecycle correction (0.13.1.1): Output can keep its HTTP server alive with
+no loaded project. The verified native response `404 No active project` on
+GeneralInfo lookup means closed, not a connection failure. Other HTTP errors
+remain failures. Automatic execution still waits synchronously for each operation.

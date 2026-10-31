@@ -167,3 +167,14 @@ after replacement. Fixture state changes occur before HTTP replies to avoid test
 
 These tests do not execute native PLAXIS, verify actual memory/GDI release, or inspect a
 live Rhino viewport. Native acceptance remains pending in docs/OUTPUT-SESSION-TEST.md.
+
+
+## Native idle Output response regression (0.13.1.1)
+
+A read-only probe against the installed native Output server confirmed HTTP 404 with
+reason `No active project` on `/namedobjects` after closure. The lifecycle fixture now
+returns that response for closed projects, covering replacement, recalculation and
+manual closure. Additional cases reject an unrelated identity-lookup 404, a close-command
+404 (even with the same reason), and authentication failure during close verification.
+The synchronous evaluation bridge is unchanged. Full native optimization and resource
+behavior still require the joint Grasshopper test; mocks cannot establish those results.

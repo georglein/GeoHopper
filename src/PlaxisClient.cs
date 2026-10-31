@@ -12,6 +12,17 @@ using Org.BouncyCastle.Crypto.Parameters;
 
 namespace GeoHopper
 {
+    /// <summary>HTTP failure with endpoint metadata; never retains response bodies or credentials.</summary>
+    internal sealed class PlaxisHttpException : InvalidOperationException
+    {
+        internal readonly int StatusCode;
+        internal readonly string Endpoint, Reason;
+        /// <summary>Retains the sanitized native reason for narrowly scoped protocol handling.</summary>
+        internal PlaxisHttpException(int status,string endpoint,string reason)
+            : base("PLAXIS returned HTTP "+status+" at /"+endpoint+": "+reason+". Check the server state and connection settings.")
+        { StatusCode=status; Endpoint=endpoint; Reason=reason; }
+    }
+
     /// <summary>Snapshot of one read attempt; never represents a persistent server connection.</summary>
     public sealed class ReadResult
     {
@@ -111,8 +122,8 @@ namespace GeoHopper
             using (var response = await http.PostAsync(endpoint, content).ConfigureAwait(false))
             {
                 if (!response.IsSuccessStatusCode)
-                    throw new InvalidOperationException("PLAXIS returned HTTP " + (int)response.StatusCode +
-                        ". Check the password, Input port and server state.");
+                    throw new PlaxisHttpException((int)response.StatusCode,endpoint,
+                        (response.ReasonPhrase ?? "").Replace(password,"[password]"));
                 string raw = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                 string mediaType=response.Content.Headers.ContentType==null ? "unspecified" : response.Content.Headers.ContentType.MediaType;
                 // The vendor wrapper does not decrypt non-JSON environment acknowledgements.

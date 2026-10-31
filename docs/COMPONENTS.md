@@ -673,3 +673,9 @@ use Manual, then switch to Automatic when ready. Save settings persist and may e
 reopening an enabled GH file. Use Automatic throughout the connected optimization chain;
 do not mix in a Manual downstream step and expect Octopus to wait for its button.
 See docs/SYNCHRONOUS-AUTOMATIC-TEST.md for native acceptance.
+
+
+Output lifecycle correction (0.13.1.1): Output can keep its HTTP server alive with
+no loaded project. The verified native response `404 No active project` on
+GeneralInfo lookup means closed, not a connection failure. Other HTTP errors
+remain failures. Automatic execution still waits synchronously for each operation.

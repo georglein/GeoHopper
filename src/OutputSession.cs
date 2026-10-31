@@ -50,7 +50,19 @@ namespace GeoHopper
         /// <summary>Reads project identity; a native missing GeneralInfo or empty filename denotes no loaded project.</summary>
         private static async Task<OutputIdentity> OutputProject(HttpClient output,string password)
         {
-            var response=await PlaxisClient.PostAsync(output,"namedobjects",PlaxisClient.Map("namedobjects",new[]{"GeneralInfo"}),password).ConfigureAwait(false);
+            Dictionary<string,object> response;
+            try
+            {
+                response=await PlaxisClient.PostAsync(output,"namedobjects",PlaxisClient.Map("namedobjects",new[]{"GeneralInfo"}),password).ConfigureAwait(false);
+            }
+            catch(PlaxisHttpException ex)
+            {
+                // Native Output keeps its server alive after closing a project and reports
+                // this exact status/reason. Other 404s and authentication failures must stop.
+                if(ex.StatusCode==404 && ex.Endpoint=="namedobjects" &&
+                    String.Equals(ex.Reason,"No active project",StringComparison.OrdinalIgnoreCase)) return null;
+                throw;
+            }
             var obj=PlaxisClient.ObjectAt(PlaxisClient.ObjectAt(response,"namedobjects"),"GeneralInfo");
             object success;
             if(!obj.TryGetValue("success",out success) || !(success is bool))
@@ -167,6 +179,7 @@ namespace GeoHopper
                         // Native Server.close (/environment) closes the current project.
                         // The global close command terminates Output and is intentionally not used.
                         await PlaxisClient.PostAsync(output,"environment",PlaxisClient.Map("name","close","filename",""),connection.Password).ConfigureAwait(false);
+                        OutputLog(session.Receipt,connection,"close acknowledged; verifying release port="+session.Port);
                         bool closed=false;
                         for(int attempt=0;attempt<6;attempt++)
                         {

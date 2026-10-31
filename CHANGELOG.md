@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.1.1 - Recognize closed Output projects
+
+- Treat the native Output response `404 No active project` on GeneralInfo lookup as
+  a closed project, including after an acknowledged close and manual closure.
+- Preserve errors for other 404 responses, failed close commands and authentication
+  failures. HTTP diagnostics now identify the endpoint and sanitized native reason.
+- Keep synchronous Automatic evaluation unchanged; fix the cleanup error that paused
+  the pipeline while an optimizer continued requesting variants.
+- Add regression coverage using the native idle-server response.
+
 ## 0.13.1.0 - Shared Output project lifecycle
 
 - Reuse the verified Output endpoint across Calculate.Open Output and point/plate/anchor

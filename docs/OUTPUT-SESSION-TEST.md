@@ -57,3 +57,9 @@ If stable, extend to a longer run comparable with the earlier failure duration. 
 resource problem is not confirmed fixed until this succeeds. If project closing does not
 release enough resources, a separately designed owned-process restart may be needed.
 No such process termination is implemented here.
+
+
+Output lifecycle correction (0.13.1.1): Output can keep its HTTP server alive with
+no loaded project. The verified native response `404 No active project` on
+GeneralInfo lookup means closed, not a connection failure. Other HTTP errors
+remain failures. Automatic execution still waits synchronously for each operation.

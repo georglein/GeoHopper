@@ -63,6 +63,22 @@ class Output(BaseHTTPRequestHandler):
         req = json.loads(encryption.decrypt(raw["RequestData"], raw["Code"], fixture.PASSWORD))
         action, state = req["action"], fixture.state
         info = state.get("output_info", INFO)
+        # Reproduce the native idle-server response after project close, and distinguish
+        # unrelated endpoint/authentication failures from that specific state.
+        failure = None
+        if self.path == "/namedobjects" and state.get("closed"):
+            failure = (404, "No active project")
+        if self.path == "/namedobjects" and state.get("identity-404"):
+            failure = (404, "Not Found")
+        if self.path == "/environment" and state.get("close-404"):
+            failure = (404, "No active project")
+        if self.path == "/namedobjects" and state.get("closed") and state.get("verify-401"):
+            failure = (401, "Unauthorized")
+        if failure:
+            self.send_response(*failure)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if self.path == "/environment":
             assert action == {"name": "close", "filename": ""}, action
             events.append("close")
@@ -119,15 +135,15 @@ if __name__ == "__main__":
     check = fixture.check
     try:
         with tempfile.TemporaryDirectory(prefix="GeoHopper-output-") as folder:
-            for scenario in ("repeat", "eager", "delayed", "rebuild", "recalculate", "manual-close", "foreign", "identity", "close-failure"):
+            for scenario in ("repeat", "eager", "delayed", "rebuild", "recalculate", "manual-close", "foreign", "identity", "close-failure", "identity-404", "close-404", "verify-401"):
                 events.clear()
                 result = fixture.run(input_server.server_port, folder, mode="sessions-" + scenario,
                                      output_port=output_server.server_port, ready_delay=2 if scenario == "delayed" else 0)
                 check(scenario + " reads point plate and anchor from one session", result["Success"])
-                if scenario in ("foreign", "identity", "close-failure"):
+                if scenario in ("foreign", "identity", "close-failure", "identity-404", "close-404", "verify-401"):
                     check(scenario + " stops before replacing Input", not result["SecondSuccess"] and events.count("new") == 1)
                     check(scenario + " creates no additional Output", events.count("view") == 1)
-                    check(scenario + " refuses unsafe or failed cleanup", events.count("close") == (1 if scenario == "close-failure" else 0))
+                    check(scenario + " refuses unsafe or failed cleanup", events.count("close") == (1 if scenario in ("close-failure", "verify-401") else 0))
                 else:
                     check(scenario + " completes subsequent reads", result["SecondSuccess"])
                     expected = 2 if scenario in ("rebuild", "recalculate", "manual-close") else 1
