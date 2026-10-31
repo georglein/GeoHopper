@@ -34,6 +34,8 @@ class Handler(BaseHTTPRequestHandler):
         req = json.loads(encryption.decrypt(raw["RequestData"], raw["Code"], PASSWORD))
         action = req["action"]
         if self.path == "/environment":
+            observer = getattr(self, "observe_environment", None)
+            if observer: observer()
             self.send_response(200)
             self.send_header("Content-Length", "0")
             self.end_headers()
@@ -62,6 +64,8 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/commands":
             cmd, = action["commands"]
             commands.append(cmd)
+            observer = getattr(self, "observe_command", None)
+            if observer: observer(cmd)
             verb = cmd.split()[0]
             objects = []
             if verb == "gotostages":

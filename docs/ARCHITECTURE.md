@@ -225,3 +225,36 @@ uses pointload and resolves its fresh SourceFeature by name after meshing, as fo
 LoadGlyphs is Rhino-independent schematic geometry. LoadPreviewComponent converts it to
 Rhino units and accumulates all data iterations, clears on each solve, and respects standard
 preview/selection controls. Display size is not part of LoadData or model fingerprints.
+
+## Shared Output lifecycle (0.13.1.0)
+
+OutputSession.cs owns process-local project records under the existing Input-port lock.
+Records contain the calculation receipt, Output port and verified GeneralInfo GUID. All
+three readers acquire this endpoint instead of calling view independently. Calculate's
+optional view uses the same acquisition path. Reuse checks connection fingerprint, solve
+identity, filename, title and GeneralInfo identity; each reader retains its unit/phase and
+post-read provenance checks. Different phases use explicit phase handles, not GUI selection.
+
+Release occurs after validating the Input target and before new-project creation or
+recalculation. Native /environment {name:close,filename:""} is the vendor Server.close
+operation, closing the project, not the global Output.close command. Confirmation requires
+no loaded GeneralInfo, an empty filename or an explicitly refused connection. A still-loaded
+project, changed identity, authentication/protocol failure or timeout blocks replacement.
+No process scanning/killing or broad window closure occurs. Only the endpoint acquired by
+GeoHopper is eligible for cleanup. A pre-existing window reused by native view is treated as
+the managed project if its identity matches; other endpoints are never enumerated/closed.
+
+Readiness checks are bounded and target the returned port. No automatic view retry or FEM
+rerun hides failures. Successful calculation remains successful if optional Output opening
+fails; the warning includes the diagnostic. Actual result readers still return no numeric
+values after failure. The last Output project stays available until the next build/solve.
+Records do not survive Rhino restart. Existing Output windows from earlier plugin versions
+must be closed manually before testing; they are not retroactively owned.
+
+GeoHopper-output.log in the saved model directory records UTC timestamps, solve IDs,
+view feedback, reuse, cleanup and cleanup failures. Feedback is password-redacted and
+bounded per entry; logging I/O failure does not fail an otherwise valid calculation.
+This log is local diagnostic data, not an optimizer history or a tracked demo artifact.
+Project close is intended to release loaded model resources. Whether PLAXIS also frees all
+GDI/GUI allocations requires native observation; this change does not prove a vendor leak
+fixed or guarantee constant process memory.

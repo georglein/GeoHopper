@@ -154,3 +154,16 @@ check resultant direction, arrow-tip location, zero-force omission and magnitude
 length. These tests do not render Rhino or execute native PLAXIS geometry/FE calculations.
 The new icon is exported at 24/48/96 pixels and embedded in the compiled plugin.
 Native and viewport acceptance: docs/POINT-LOAD-PREVIEW-TEST.md (pending).
+
+## Shared Output lifecycle (0.13.1.0)
+
+OutputSessionProbe and test_output_sessions.py drive the real adapters through encrypted
+Input and Output doubles. Scenarios cover repeated point/plate/anchor reads, eager Calculate
+opening followed by readers of a different phase, delayed readiness, same-path replacement,
+recalculation, manual project closure, externally switched files/GUIDs, failed close, and
+an invalid view port with the returned value retained in diagnostics. Tests count view and
+close calls, enforce cleanup before Input replacement/solve, and require new Output queries
+after replacement. Fixture state changes occur before HTTP replies to avoid test races.
+
+These tests do not execute native PLAXIS, verify actual memory/GDI release, or inspect a
+live Rhino viewport. Native acceptance remains pending in docs/OUTPUT-SESSION-TEST.md.

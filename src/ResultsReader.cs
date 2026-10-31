@@ -73,9 +73,7 @@ namespace GeoHopper
                     if(!Object.Equals(await Property(input,connection.Password,phase,"CalculationResult").ConfigureAwait(false),1))
                         throw new InvalidOperationException("Selected Input phase is no longer successfully calculated.");
                     stage="Opening calculated phase in PLAXIS Output"; report(stage+"...");
-                    double number=NumericResult(await Command(input,connection.Password,"view "+phase).ConfigureAwait(false));
-                    if(number<1 || number>65535 || number!=Math.Truncate(number) || number==connection.Port)
-                        throw new InvalidOperationException("PLAXIS view returned an invalid Output server port.");
+                    int number=await AcquireOutput(input,connection,receipt,phase,report).ConfigureAwait(false);
                     using(var outputHandler=new HttpClientHandler { UseProxy=false,AllowAutoRedirect=false })
                     using(var output=new HttpClient(outputHandler))
                     {

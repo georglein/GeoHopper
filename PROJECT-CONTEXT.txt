@@ -38,3 +38,9 @@ loads. Region or plate host, global Fx/Fy per out-of-plane metre, zero moment. L
 and Point Load preview schematic arrows directly, no values or magnitude scaling.
 Optional Preview size is display-only. Native test: docs/POINT-LOAD-PREVIEW-TEST.md.
 Output resource diagnostics and mode-switch behavior changes remain deferred.
+
+Output lifecycle (0.13.1.0): shared verified Output project per calculation; native project
+close before Build/recalculation, without terminating processes. Open Output name unchanged.
+Lifecycle log: GeoHopper-output.log beside run files. Native acceptance and resource trend
+remain pending. See docs/OUTPUT-SESSION-TEST.md. Checkpoint 5a2599f, branch
+codex/output-session-lifecycle. Point-load components remain included. SSR is only planned.

@@ -1,5 +1,13 @@
 # Component catalogue
 
+Version 0.13.1.0 preserves every component, GUID and port. Calculate.Open Output keeps
+its name: true opens immediately after calculation; false defers opening until a result
+reader needs it. Calculate and all result readers share one verified Output project per
+calculation. Build and recalculation release that managed project first. Already returned
+GH result snapshots are not erased by cleanup; existing stale-receipt guards still apply.
+See [Output lifecycle acceptance](OUTPUT-SESSION-TEST.md).
+
+
 Version 0.13.0.0 adds **Point Load** under Loads. Inputs: ID, Point (Rhino units), Host,
 Fx [N/m out of plane], Fy [N/m out of plane], Host type (Region/Plate), Preview size [m].
 Output: Load, shared with Line Load at Model.Loads. Phase.Active loads uses the same IDs.

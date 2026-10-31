@@ -22,7 +22,7 @@ namespace GeoHopper
             p.AddGenericParameter("Built model","Built","Current analysis receipt from Build Model",GH_ParamAccess.item);
             p.AddGenericParameter("Connection","Connection","Same connection used to build the model",GH_ParamAccess.item);
             p.AddBooleanParameter("Calculate","Calculate","Button: calculate the current prepared phases",GH_ParamAccess.item,false);
-            p.AddBooleanParameter("Open Output","Output","Open the final phase in PLAXIS Output after success",GH_ParamAccess.item,true);
+            p.AddBooleanParameter("Open Output","Output","Open Output immediately after calculation. Result readers may open it independently; the managed project is released before the next build or calculation",GH_ParamAccess.item,true);
             p.AddIntegerParameter("Timeout [min]","Timeout","Maximum time per server request; no automatic retry",GH_ParamAccess.item,30);
             p.AddTextParameter("Mode","Mode","Manual: button. Automatic: complete changed inputs synchronously; button ignored. Rhino may be unresponsive.",GH_ParamAccess.item,"Manual");
             p[5].Optional=true;

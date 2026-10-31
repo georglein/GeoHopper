@@ -117,6 +117,7 @@ namespace GeoHopper
                     string title=Convert.ToString(await Property(http,connection.Password,project,"Title").ConfigureAwait(false));
                     if(title!=Marker(model))
                         throw new InvalidOperationException("Target project is not owned by this model. Open a dedicated new PLAXIS Input project and set its Title to "+Marker(model)+". Current project was not modified.");
+                    await ReleaseOutput(connection,report).ConfigureAwait(false);
                     string previousRun; Latest.TryRemove(connection.Port,out previousRun);
                     Directory.CreateDirectory(folder);
                     report("Creating new project...");

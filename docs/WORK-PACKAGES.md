@@ -153,3 +153,11 @@ One additive work package: Point Load, shared load assembly and phase activation
 region/plate host validation, and direct schematic arrows on Point Load and Line Load.
 No optimizer scheduling or Output diagnostics changes are included. Source checkpoint:
 1adc3ed. Native acceptance remains pending; follow POINT-LOAD-PREVIEW-TEST.md.
+
+## Shared Output lifecycle (0.13.1.0)
+
+Extends existing Build/Calculate/results adapters without new components or ports. Reuse
+and verified project cleanup address repeated view calls during optimization. Checkpoint:
+5a2599f. Automated protocol tests cover mixed readers, replacement, recalculation, manual
+closure, readiness, invalid ports and foreign/failed cleanup. Native resource improvement
+must be checked using OUTPUT-SESSION-TEST.md before accepting long unattended runs.

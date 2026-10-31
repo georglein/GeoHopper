@@ -185,8 +185,6 @@ namespace GeoHopper
                     !Latest.TryGetValue(connection.Port,out latest) || latest!=receipt.RunId)
                     throw new InvalidOperationException("Build receipt is stale or belongs to another connection. Build the current model first.");
                 if(timeoutMinutes<1 || timeoutMinutes>180) throw new ArgumentException("Timeout must be 1 to 180 minutes per request.");
-                string oldSolve;
-                Solved.TryRemove(connection.Port,out oldSolve);
                 using(var handler=new HttpClientHandler { UseProxy=false,AllowAutoRedirect=false })
                 using(var http=new HttpClient(handler))
                 {
@@ -197,6 +195,9 @@ namespace GeoHopper
                     string file=Convert.ToString(await Property(http,connection.Password,project,"Filename").ConfigureAwait(false));
                     if(title!=Marker(receipt.Model) || !String.Equals(Path.GetFullPath(file),Path.GetFullPath(receipt.File),StringComparison.OrdinalIgnoreCase))
                         throw new InvalidOperationException("The open PLAXIS project is not the saved model from this build receipt. Build again.");
+                    stage="Releasing previous Output before calculation";
+                    await ReleaseOutput(connection,progress).ConfigureAwait(false);
+                    string oldSolve; Solved.TryRemove(connection.Port,out oldSolve);
                     result.ProjectFile=receipt.File;
                     for(int i=0;i<receipt.PhaseGuids.Count;i++)
                     {
@@ -221,8 +222,12 @@ namespace GeoHopper
                     Solved[connection.Port]=result.Receipt.SolveId;
                     if(openOutput)
                     {
-                        try { await Command(http,connection.Password,"view "+receipt.PhaseGuids.Last()).ConfigureAwait(false); }
-                        catch(Exception) { result.Summary+=" Open PLAXIS Output manually; the view command did not complete."; }
+                        try { await AcquireOutput(http,connection,result.Receipt,receipt.PhaseGuids.Last(),progress).ConfigureAwait(false); }
+                        catch(Exception ex)
+                        {
+                            OutputLog(result.Receipt,connection,"opening after calculation failed: "+ex.Message);
+                            result.Summary+=" Calculation succeeded, but opening Output failed: "+ex.Message.Replace(connection.Password,"[password]");
+                        }
                     }
                 }
             }

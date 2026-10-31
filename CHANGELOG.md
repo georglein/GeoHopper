@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.13.1.0 - Shared Output project lifecycle
+
+- Reuse the verified Output endpoint across Calculate.Open Output and point/plate/anchor
+  readers for one calculation. Phase queries remain explicit and independently checked.
+- Close the managed Output project through the native environment API before the next
+  Build or recalculation; verify release before replacing files or running the solver.
+- Refuse cleanup of changed project identities. Do not terminate Output processes or
+  close unrelated projects. Detect already closed projects and reopen on the next read.
+- Keep the Open Output input name and all component GUIDs/ports; clarify its tooltip.
+- Include the bounded, redacted view response in invalid-port diagnostics and append
+  lifecycle events to GeoHopper-output.log in the run folder. Retry only readiness checks,
+  not repeated view commands after a startup failure.
+- Native long-run memory/resource improvement remains to be validated with PLAXIS.
+  See docs/OUTPUT-SESSION-TEST.md.
+
+
 ## 0.13.0.0 - Point loads and load previews
 
 - Add Point Load with static global Fx/Fy, a region/plate host, explicit activation checks,
