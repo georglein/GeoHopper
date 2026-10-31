@@ -12,7 +12,7 @@ analysis, and read displacements, structural forces and material quantities back
 parametric workflow. The connection uses the local encrypted scripting API directly:
 no Python backend or JSON exchange files are needed at runtime.
 
-Current development version: **0.12.0.0** (synchronous Automatic awaiting native Octopus acceptance). This is a prototype, not a validated design tool.
+Current development version: **0.13.0.0** (point loads and load previews awaiting native acceptance). This is a prototype, not a validated design tool.
 Rhino and PLAXIS are separate proprietary products and are not included.
 GeoHopper is an independent project, not an official Seequent, Bentley or McNeel product.
 
@@ -31,7 +31,8 @@ GeoHopper is an independent project, not an official Seequent, Bentley or McNeel
 | Model | Assemble and validate the model definition |
 | Interface | Define contact between two continuum regions |
 | Plate Interface | Define a segmented plate/soil contact with phase validation |
-| Line Load | Apply a uniform boundary load |
+| Line Load | Apply a uniform boundary load with schematic arrows |
+| Point Load | Apply a concentrated force to a region or plate with a schematic arrow |
 | Phase | Specify construction stages and complete activation states |
 | Mesh Settings | Set element size and local refinement |
 | Build Model | Transfer, mesh, prepare phases and save a managed model |

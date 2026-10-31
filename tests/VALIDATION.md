@@ -143,3 +143,14 @@ use the same SynchronousEvaluation bridge as production components. Port exclusi
 connection-wide failure-pause checks remain. No test runs the native FE engine or Octopus.
 Native UI responsiveness, variant/objective association and Octopus failed-objective behavior
 remain pending; see docs/SYNCHRONOUS-AUTOMATIC-TEST.md.
+
+## Point loads and schematic previews (0.13.0.0)
+
+Adds point-load host validation (including concave region membership), shared load-ID
+uniqueness, signed force commands, zero moment, activation and fingerprint assertions.
+The encrypted analysis fixture covers mixed point/line loads, fresh staged handles,
+load installation/removal and native pointload failure before meshing. Pure glyph tests
+check resultant direction, arrow-tip location, zero-force omission and magnitude-independent
+length. These tests do not render Rhino or execute native PLAXIS geometry/FE calculations.
+The new icon is exported at 24/48/96 pixels and embedded in the compiled plugin.
+Native and viewport acceptance: docs/POINT-LOAD-PREVIEW-TEST.md (pending).

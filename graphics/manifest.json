@@ -311,6 +311,18 @@
       "png24": "png/24/plate-deformation-preview.png",
       "png48": "png/48/plate-deformation-preview.png",
       "png96": "png/96/plate-deformation-preview.png"
+    },
+    {
+      "id": "point-load",
+      "title": "Point Load",
+      "componentClass": "PointLoadComponent",
+      "category": "Loads",
+      "pluginCategory": "Loads",
+      "meaning": "Concentrated force with a schematic direction arrow",
+      "svg": "svg/point-load.svg",
+      "png24": "png/24/point-load.png",
+      "png48": "png/48/point-load.png",
+      "png96": "png/96/point-load.png"
     }
   ]
 }

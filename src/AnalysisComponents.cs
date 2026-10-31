@@ -60,7 +60,7 @@ namespace GeoHopper
     }
 
     /// <summary>Uniform global line force on a named region boundary.</summary>
-    public sealed class LineLoadComponent : DefinitionComponent
+    public sealed class LineLoadComponent : LoadPreviewComponent
     {
         /// <summary>Creates an SI load editor; negative qy points down.</summary>
         public LineLoadComponent():base("Line Load","Line Load","Uniform line force [N/m] on a one-metre out-of-plane strip. Negative qy acts downwards.","Loads") {}
@@ -72,6 +72,7 @@ namespace GeoHopper
             p.AddTextParameter("Region","Region","Host region ID",GH_ParamAccess.item,"Backfill");
             p.AddNumberParameter("qx [N/m]","qx","Global horizontal line force per metre; one-metre out-of-plane strip",GH_ParamAccess.item,0);
             p.AddNumberParameter("qy [N/m]","qy","Global vertical line force per metre; negative is downward",GH_ParamAccess.item,-10000);
+            p.AddNumberParameter("Preview size [m]","Size","Schematic arrow length in metres; display only, independent of load magnitude",GH_ParamAccess.item,.75); p[5].Optional=true;
         }
         /// <inheritdoc/>
         protected override void RegisterOutputParams(GH_OutputParamManager p) { p.AddGenericParameter("Load","Load","Uniform load definition",GH_ParamAccess.item); }
@@ -81,7 +82,10 @@ namespace GeoHopper
             try {
                 string id="",region=""; Curve line=null; double x=0,y=0;
                 if(!d.GetData(0,ref id)||!d.GetData(1,ref line)||!d.GetData(2,ref region)||!d.GetData(3,ref x)||!d.GetData(4,ref y)) return;
-                d.SetData(0,new DefinitionGoo<LoadData>(new LoadData(id,AnalysisGeometry.Segment(line),region,x,y)));
+                var load=new LoadData(id,AnalysisGeometry.Segment(line),region,x,y);
+                double size=.75; d.GetData(5,ref size);
+                Preview(load,size);
+                d.SetData(0,new DefinitionGoo<LoadData>(load));
             } catch(Exception ex) { Report(ex); }
         }
         /// <inheritdoc/>

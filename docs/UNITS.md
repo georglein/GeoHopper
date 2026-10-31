@@ -117,3 +117,12 @@ Preview curves are converted into Rhino units; numerical outputs always remain S
 
 References: installed PLAXIS 2D 2025.1 Reference Manual, sections 9.4.5 and 9.4.9;
 [2024.1 result-name changes](https://bentleysystems.service-now.com/community?id=kb_article&sysparm_article=KB0107771).
+
+## Point loads and schematic glyphs (0.13.0.0)
+
+Point Load Fx/Fy are N/m out of plane in the plane-strain model (Reference Manual 2025.1,
+section 5.3.1). Values are passed unchanged to native Fx/Fy in the configured N/m/s project;
+the applied moment M is explicitly zero. Do not enter an unconverted discrete 3D force.
+Point coordinates use Rhino document units; Preview size is always metres. Arrow geometry
+is converted back to document units. Its length encodes neither load magnitude nor phase
+activation. Line Load preserves its existing strip convention and numerical values.

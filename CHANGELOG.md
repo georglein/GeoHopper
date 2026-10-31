@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.13.0.0 - Point loads and load previews
+
+- Add Point Load with static global Fx/Fy, a region/plate host, explicit activation checks,
+  a unique component GUID and matching embedded icon. Applied moment is zero.
+- Reuse Model.Loads and Phase.Active loads for mixed point and line load definitions.
+- Add schematic resultant arrows directly to both load components, without numeric labels
+  or magnitude scaling. Append an optional display-only Preview size input to Line Load.
+- Preserve existing ports, GUIDs, scheduling and Output behavior. Native acceptance pending;
+  see docs/POINT-LOAD-PREVIEW-TEST.md.
+
+
 ## 0.12.0.0
 
 - Replace background Automatic with synchronous Build/Calculate/result evaluation.

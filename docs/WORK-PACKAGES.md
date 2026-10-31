@@ -146,3 +146,10 @@ No third mode or new component. Native Octopus acceptance remains pending.
 All 351 automated assertions passed; all 23 embedded icons were verified. Installed
 0.12.0.0 with Rhino closed. Previous binaries: artifacts/backups/20261030-182127-200.
 No GitHub push; native Octopus acceptance remains pending.
+
+## Point loads and schematic previews (0.13.0.0)
+
+One additive work package: Point Load, shared load assembly and phase activation,
+region/plate host validation, and direct schematic arrows on Point Load and Line Load.
+No optimizer scheduling or Output diagnostics changes are included. Source checkpoint:
+1adc3ed. Native acceptance remains pending; follow POINT-LOAD-PREVIEW-TEST.md.

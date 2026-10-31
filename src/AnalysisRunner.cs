@@ -59,8 +59,8 @@ namespace GeoHopper
             }
             foreach(var load in analysis.Loads)
             {
-                report("Creating line load "+load.Id+"...");
-                string feature=Created(await Command(http,password,load.Command()).ConfigureAwait(false),"LineLoad");
+                report("Creating "+(load.IsPoint?"point":"line")+" load "+load.Id+"...");
+                string feature=Created(await Command(http,password,load.Command()).ConfigureAwait(false),load.IsPoint?"PointLoad":"LineLoad");
                 await Command(http,password,"rename "+feature+" "+Rules.Quote("GH_L_"+load.Id)).ConfigureAwait(false);
                 loads.Add(load.Id,feature);
             }

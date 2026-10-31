@@ -1,5 +1,17 @@
 # Component catalogue
 
+Version 0.13.0.0 adds **Point Load** under Loads. Inputs: ID, Point (Rhino units), Host,
+Fx [N/m out of plane], Fy [N/m out of plane], Host type (Region/Plate), Preview size [m].
+Output: Load, shared with Line Load at Model.Loads. Phase.Active loads uses the same IDs.
+A region host contains the point; a plate host supports it on its segment. Activation
+requires an active declared host. Coincident point loads must be combined.
+
+Line Load appends optional Preview size [m] as input 6. Both load components directly
+preview constant-length resultant arrows (default 0.75 m); zero forces draw no arrows.
+Preview is independent of phase activation and never changes model identity. Existing
+ports and GUIDs remain unchanged. See [joint test](POINT-LOAD-PREVIEW-TEST.md).
+
+
 Version 0.8.0.0 adds Plate Results, Anchor Results and Plate Deformation Preview.
 WP3 was accepted after 0.7.0.2; WP4 native acceptance is pending. Existing GUIDs and ports
 are unchanged. Follow [WP4-STRUCTURAL-RESULTS-TEST.md](WP4-STRUCTURAL-RESULTS-TEST.md).

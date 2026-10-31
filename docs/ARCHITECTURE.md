@@ -215,3 +215,13 @@ The adapter uses its GUID with the native list/count/sublist protocol, reading a
 1000 items per slice and 200000 per field. Primitive numbers and JSON scalar list items
 are validated with the same finite-array decoder. Truncated/failed slices invalidate
 the complete snapshot. No model commands or source/phase selection rules are changed.
+
+## Load extension (0.13.0.0)
+
+LoadData carries either a straight distributed load or a concentrated point force. This
+preserves the typed Model.Loads pipeline and phase load-ID namespace. Point definitions
+include an explicit region or plate host for geometry/phase validation; native transfer
+uses pointload and resolves its fresh SourceFeature by name after meshing, as for line loads.
+LoadGlyphs is Rhino-independent schematic geometry. LoadPreviewComponent converts it to
+Rhino units and accumulates all data iterations, clears on each solve, and respects standard
+preview/selection controls. Display size is not part of LoadData or model fingerprints.

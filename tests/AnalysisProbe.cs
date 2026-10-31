@@ -26,6 +26,56 @@ internal static class AnalysisProbe
                 new PhaseData("Load","Install",new[]{"Base","Wall"},new[]{"Contact"},new[]{"Surcharge"},false)},
             new MeshData(.5,new[]{"Wall"},1));
     }
+    /// <summary>Combines distributed, region-point and plate-point loads with later deactivation.</summary>
+    internal static ModelData PointDemo()
+    {
+        var baseModel=PlateDemo();
+        var loads=new[]{new LoadData("Surcharge",new SegmentData(new XY(0,2),new XY(4,2)),"Wall",0,-10000),
+            new LoadData("PointForce",new XY(2,2),"Wall",1200,-3400),
+            new LoadData("PlateForce",new XY(1,.5),"Left",-2000,0,true)};
+        return new ModelData("AnalysisDemo",baseModel.Regions,0,null,loads,
+            new[]{new PhaseData("Initial","",new[]{"Base","Wall"},null,null,false),
+                new PhaseData("Load","Initial",new[]{"Base","Wall"},null,loads.Select(l=>l.Id),false,new[]{"Left","Right"}),
+                new PhaseData("Remove","Load",new[]{"Base","Wall"},null,new[]{"Surcharge"},false,new[]{"Left","Right"})},
+            baseModel.Analysis.Mesh,baseModel.Plates);
+    }
+    /// <summary>Checks point-load units, host validation, identity and schematic arrow geometry.</summary>
+    private static void PointCore()
+    {
+        var model=PointDemo(); var a=model.Analysis; var point=a.Loads[1];
+        Check("Point command retains signed components and zero moment",point.Command()=="pointload (2 2) \"Fx\" 1200 \"Fy\" -3400 \"M\" 0");
+        Check("Mixed loads share phase activation IDs",a.Loads.Count==3 && a.Phases[1].Loads.Count==3 && a.Phases[2].Loads.Count==1);
+        Reject("Nonfinite point coordinates rejected",()=>new LoadData("X",new XY(Double.NaN,0),"Wall",0,-1));
+        Reject("Nonfinite point forces rejected",()=>new LoadData("X",new XY(2,2),"Wall",0,Double.PositiveInfinity));
+        Reject("Point outside host rejected",()=>new AnalysisData(model.Regions,null,new[]{new LoadData("PointForce",new XY(5,2),"Wall",0,-1)},new[]{a.Phases[0],new PhaseData("Load","Initial",new[]{"Base","Wall"},null,new[]{"PointForce"},false)},a.Mesh));
+        var phases=new[]{a.Phases[0],new PhaseData("Load","Initial",new[]{"Base","Wall"},null,new[]{"PointForce"},false)};
+        Check("Interior region point accepted",new AnalysisData(model.Regions,null,new[]{new LoadData("PointForce",new XY(2,1),"Wall",0,-1)},phases,a.Mesh).Loads.Count==1);
+        var concave=new RegionData("Concave",new[]{new XY(0,0),new XY(3,0),new XY(3,1),new XY(1,1),new XY(1,3),new XY(0,3)},Soil());
+        Check("Concave region rejects point in bounding-box void",!new LoadData("X",new XY(2,2),"Concave",1,0).InRegion(concave));
+        Check("Concave region accepts point on reentrant corner",new LoadData("X",new XY(1,1),"Concave",1,0).InRegion(concave));
+        Reject("Unknown plate host rejected",()=>new AnalysisData(model.Regions,null,new[]{new LoadData("PlateForce",new XY(1,1),"Missing",0,-1,true)},a.Phases,a.Mesh,model.Plates));
+        Reject("Point on wrong plate rejected",()=>new AnalysisData(model.Regions,null,new[]{new LoadData("PlateForce",new XY(2,1),"Left",0,-1,true)},a.Phases,a.Mesh,model.Plates));
+        Reject("Point requires known host",()=>new AnalysisData(model.Regions,null,new[]{new LoadData("PointForce",new XY(2,1),"Missing",0,-1)},phases,a.Mesh));
+        Reject("Point and line IDs share uniqueness",()=>new AnalysisData(model.Regions,null,new[]{a.Loads[0],new LoadData("surcharge",new XY(2,2),"Wall",0,-1)},a.Phases,a.Mesh,model.Plates));
+        Reject("Coincident point loads rejected",()=>new AnalysisData(model.Regions,null,new[]{point,new LoadData("Other",point.Point,"Wall",1,0)},phases,a.Mesh));
+        var inactive=new[]{a.Phases[0],new PhaseData("Load","Initial",new[]{"Base","Wall"},null,new[]{"PlateForce"},false)};
+        Reject("Plate point needs active plate",()=>new AnalysisData(model.Regions,null,new[]{a.Loads[2]},inactive,a.Mesh,model.Plates));
+        var inactiveRegion=new[]{a.Phases[0],new PhaseData("Load","Initial",new[]{"Base"},null,new[]{"PointForce"},false)};
+        Reject("Region point needs active region",()=>new AnalysisData(model.Regions,null,new[]{point},inactiveRegion,a.Mesh));
+        Check("Point magnitude invalidates model fingerprint",model.Fingerprint!=new ModelData(model.Id,model.Regions,0,null,new[]{a.Loads[0],new LoadData(point.Id,point.Point,"Wall",1200,-3500),a.Loads[2]},a.Phases,a.Mesh,model.Plates).Fingerprint);
+        var down=new LoadData("X",new XY(2,2),"Wall",0,-10);
+        var glyph=LoadGlyphs.Create(down,.75);
+        Check("Point arrow tip is at application point and points down",glyph.Count==3 && glyph[0].B.X==2 && glyph[0].B.Y==2 && glyph[0].A.Y==2.75);
+        Check("Arrow size is independent of force magnitude",glyph[0].Command()==LoadGlyphs.Create(new LoadData("X",down.Point,"Wall",0,-10000),.75)[0].Command());
+        Check("Zero force has no direction arrow",LoadGlyphs.Create(new LoadData("X",down.Point,"Wall",0,0),.75).Count==0);
+        Check("Distributed load shows seven arrows and a rail",LoadGlyphs.Create(a.Loads[0],.75).Count==22);
+        var right=LoadGlyphs.Create(new LoadData("X",down.Point,"Wall",1,0),.5)[0];
+        Check("Horizontal arrow points right",right.A.X==1.5 && right.B.X==2 && right.A.Y==2);
+        var diagonal=LoadGlyphs.Create(new LoadData("X",down.Point,"Wall",3,4),1)[0];
+        Check("Diagonal arrow preserves resultant direction",Math.Abs(diagonal.B.X-diagonal.A.X-.6)<1e-12 && Math.Abs(diagonal.B.Y-diagonal.A.Y-.8)<1e-12);
+        Reject("Invalid preview size rejected",()=>LoadGlyphs.Create(down,0));
+    }
+
     /// <summary>Asserts an invariant and produces a readable build log.</summary>
     private static void Check(string name,bool valid)
     { if(!valid) throw new Exception(name); Console.WriteLine("PASS: "+name); }
@@ -259,10 +309,10 @@ internal static class AnalysisProbe
     /// <summary>Runs core assertions or a build/solve sequence against an isolated server.</summary>
     public static int Main(string[] args)
     {
-        if(args.Length==0) { Core(); PlateCore(); ExcavationCore(); AnchorCore(); return 0; }
+        if(args.Length==0) { Core(); PlateCore(); ExcavationCore(); AnchorCore(); PointCore(); return 0; }
         Console.InputEncoding=new System.Text.UTF8Encoding(false);
         var connection=new ConnectionData("127.0.0.1",Int32.Parse(args[0]),Console.ReadLine());
-        var build=SynchronousEvaluation.Run(()=>ModelBuilder.BuildAsync(args[2]=="struts"?StrutDemo():args[2]=="excavation"?ExcavationDemo():args[2]=="plates"?PlateDemo():Demo(),connection,args[1],s=>{},args[2].StartsWith("replace")?"Replace file":"New file","",args[2]=="automatic"));
+        var build=SynchronousEvaluation.Run(()=>ModelBuilder.BuildAsync(args[2]=="points"?PointDemo():args[2]=="struts"?StrutDemo():args[2]=="excavation"?ExcavationDemo():args[2]=="plates"?PlateDemo():Demo(),connection,args[1],s=>{},args[2].StartsWith("replace")?"Replace file":"New file","",args[2]=="automatic"));
         CalculationResult calc=null;
         if(build.Success && build.Receipt!=null)
         {

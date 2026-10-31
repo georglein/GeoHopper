@@ -227,7 +227,7 @@ namespace GeoHopper
             p.AddGenericParameter("Regions","Regions","All regions as a single list (flatten this input)",GH_ParamAccess.list);
             p.AddNumberParameter("Margin [m]","Margin","Extra SoilContour bounds; does not create additional soil",GH_ParamAccess.item,0);
             p.AddGenericParameter("Interfaces","Interfaces","Optional contact definitions; flatten this input",GH_ParamAccess.list); p[3].Optional=true;
-            p.AddGenericParameter("Loads","Loads","Optional line load definitions; flatten this input",GH_ParamAccess.list); p[4].Optional=true;
+            p.AddGenericParameter("Loads","Loads","Optional line and point load definitions; flatten this input",GH_ParamAccess.list); p[4].Optional=true;
             p.AddGenericParameter("Phases","Phases","Full phase activation snapshots; requires Mesh Settings",GH_ParamAccess.list); p[5].Optional=true;
             p.AddGenericParameter("Mesh","Mesh","Optional Mesh Settings; requires at least two phases",GH_ParamAccess.item); p[6].Optional=true;
             p.AddGenericParameter("Plates","Plates","Optional straight structural plates; flatten this input",GH_ParamAccess.list); p[7].Optional=true;

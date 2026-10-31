@@ -101,12 +101,42 @@ namespace GeoHopper
         public override string ToString() { return Id+" | Contact: "+RegionA+" / "+(PlateId==null?RegionB:"Plate "+PlateId); }
     }
 
-    /// <summary>Uniform global XY line force in N/m on a one-metre out-of-plane strip.</summary>
+    /// <summary>Immutable global XY line or point force, with an explicit active host.</summary>
     internal sealed class LoadData
     {
         internal readonly string Id, Region;
         internal readonly SegmentData Segment;
         internal readonly double Qx,Qy;
+        internal readonly XY Point;
+        internal readonly bool IsPoint, PlateHost;
+        /// <summary>Defines a concentrated force per out-of-plane metre on a region or plate.</summary>
+        internal LoadData(string id,XY point,string host,double fx,double fy,bool plateHost=false)
+        {
+            Id=Rules.Id(id); Region=Rules.Id(host); Point=point; IsPoint=true; PlateHost=plateHost;
+            Rules.Range(point.X,-1e6,1e6,"X [m]"); Rules.Range(point.Y,-1e6,1e6,"Y [m]");
+            Rules.Range(fx,-1e12,1e12,"Fx [N/m out of plane]"); Rules.Range(fy,-1e12,1e12,"Fy [N/m out of plane]");
+            Qx=fx; Qy=fy;
+        }
+        /// <summary>Tests inclusive region membership, including concave contours and boundaries.</summary>
+        internal bool InRegion(RegionData region)
+        {
+            bool inside=false;
+            for(int i=0,j=region.Points.Count-1;i<region.Points.Count;j=i++)
+            {
+                var a=region.Points[j]; var b=region.Points[i];
+                if(SegmentData.OnEdge(a,b,Point)) return true;
+                if((a.Y>Point.Y)!=(b.Y>Point.Y) && Point.X<(b.X-a.X)*(Point.Y-a.Y)/(b.Y-a.Y)+a.X) inside=!inside;
+            }
+            return inside;
+        }
+        /// <summary>Rejects coincident point definitions or overlapping distributed loads; mixed kinds may coexist.</summary>
+        internal bool Conflicts(LoadData other)
+        {
+            if(IsPoint!=other.IsPoint) return false;
+            if(!IsPoint) return Segment.Overlaps(other.Segment);
+            double dx=Point.X-other.Point.X,dy=Point.Y-other.Point.Y;
+            return dx*dx+dy*dy<=Rules.Tolerance*Rules.Tolerance;
+        }
         /// <summary>Defines a load attached to one boundary of a named host region.</summary>
         internal LoadData(string id,SegmentData segment,string region,double qx,double qy)
         {
@@ -115,12 +145,48 @@ namespace GeoHopper
             Rules.Range(qx,-1e12,1e12,"qx [N/m]"); Rules.Range(qy,-1e12,1e12,"qy [N/m]");
             Segment=segment; Qx=qx; Qy=qy;
         }
-        /// <summary>Sets uniform global components explicitly; negative qy acts downwards.</summary>
-        internal string Command() { return "lineload "+Segment.Command()+" \"Distribution\" \"Uniform\" \"qx_start\" "+Rules.N(Qx)+" \"qy_start\" "+Rules.N(Qy); }
+        /// <summary>Sets signed global forces explicitly; point moments remain zero.</summary>
+        internal string Command()
+        {
+            if(IsPoint)
+                return "pointload ("+Rules.N(Point.X)+" "+Rules.N(Point.Y)+") \"Fx\" "+Rules.N(Qx)+
+                    " \"Fy\" "+Rules.N(Qy)+" \"M\" 0";
+            return "lineload "+Segment.Command()+" \"Distribution\" \"Uniform\" \"qx_start\" "+Rules.N(Qx)+
+                " \"qy_start\" "+Rules.N(Qy);
+        }
         /// <summary>Returns a stable definition signature.</summary>
-        internal string Signature() { return Id+"|"+Region+"|"+Command(); }
+        internal string Signature() { return Id+"|"+Region+"|"+Command()+(PlateHost?"|Plate":""); }
         /// <inheritdoc/>
-        public override string ToString() { return Id+" | qx="+Rules.N(Qx)+", qy="+Rules.N(Qy)+" N/m"; }
+        public override string ToString() { return Id+(IsPoint?" | Point: Fx=":" | Line: qx=")+Rules.N(Qx)+(IsPoint?", Fy=":", qy=")+Rules.N(Qy)+" N/m"; }
+    }
+
+    /// <summary>Rhino-independent schematic arrow geometry in metres; lengths never encode force magnitude.</summary>
+    internal static class LoadGlyphs
+    {
+        /// <summary>Builds arrow shafts/heads with tips on the load and a rail for a distributed load.</summary>
+        internal static List<SegmentData> Create(LoadData load,double length)
+        {
+            Rules.Range(length,.001,1e4,"Preview size [m]");
+            var lines=new List<SegmentData>();
+            double magnitude=Math.Sqrt(load.Qx*load.Qx+load.Qy*load.Qy);
+            if(magnitude==0) return lines;
+            double ux=load.Qx/magnitude,uy=load.Qy/magnitude;
+            XY first=new XY(),last=new XY();
+            int count=load.IsPoint?1:7;
+            for(int i=0;i<count;i++)
+            {
+                double t=count==1?0:(double)i/(count-1);
+                var tip=load.IsPoint?load.Point:new XY(load.Segment.A.X+t*(load.Segment.B.X-load.Segment.A.X),load.Segment.A.Y+t*(load.Segment.B.Y-load.Segment.A.Y));
+                var tail=new XY(tip.X-length*ux,tip.Y-length*uy);
+                lines.Add(new SegmentData(tail,tip));
+                lines.Add(new SegmentData(tip,new XY(tip.X-length*(.22*ux+.10*uy),tip.Y-length*(.22*uy-.10*ux))));
+                lines.Add(new SegmentData(tip,new XY(tip.X-length*(.22*ux-.10*uy),tip.Y-length*(.22*uy+.10*ux))));
+                if(i==0) first=tail;
+                last=tail;
+            }
+            if(count>1) lines.Add(new SegmentData(first,last));
+            return lines;
+        }
     }
 
     /// <summary>Full activation snapshot, with an explicit parent; empty parent denotes the initial gravity phase.</summary>
@@ -213,13 +279,25 @@ namespace GeoHopper
                     throw new ArgumentException("Plate Interface "+it.Id+" refers to a different plate definition than Model.Plates.");
             }
             foreach(var l in lds)
-                if(!l.Segment.OnBoundary(Require(reg,l.Region,"load region")))
-                    throw new ArgumentException("Load "+l.Id+" must lie on its host region boundary.");
+            {
+                if(l.PlateHost)
+                {
+                    var plate=Require(plateMap,l.Region,"point-load plate");
+                    if(!SegmentData.OnEdge(plate.Segment.A,plate.Segment.B,l.Point))
+                        throw new ArgumentException("Point Load "+l.Id+" must lie on its host plate.");
+                }
+                else
+                {
+                    var host=Require(reg,l.Region,"load region");
+                    if(l.IsPoint?!l.InRegion(host):!l.Segment.OnBoundary(host))
+                        throw new ArgumentException("Load "+l.Id+" must lie "+(l.IsPoint?"in or on":"on the boundary of")+" its host region.");
+                }
+            }
             for(int i=0;i<ints.Count;i++) for(int j=i+1;j<ints.Count;j++)
                 if(ints[i].Segment.Overlaps(ints[j].Segment) && !ints[i].OppositeFace(ints[j]))
                     throw new ArgumentException("Overlapping contacts require identical segments on opposite sides of the same plate. Split both sides at the same levels.");
             for(int i=0;i<lds.Count;i++) for(int j=i+1;j<lds.Count;j++)
-                if(lds[i].Segment.Overlaps(lds[j].Segment)) throw new ArgumentException("Load segments overlap; combine their components.");
+                if(lds[i].Conflicts(lds[j])) throw new ArgumentException("Loads overlap or point loads coincide; combine their components.");
             var im=ints.ToDictionary(x=>x.Id,StringComparer.OrdinalIgnoreCase);
             var lm=lds.ToDictionary(x=>x.Id,StringComparer.OrdinalIgnoreCase);
             var plateIds=new HashSet<string>((plates??Enumerable.Empty<PlateData>()).Select(p=>p.Id),StringComparer.OrdinalIgnoreCase);
@@ -240,8 +318,11 @@ namespace GeoHopper
                         throw new ArgumentException("Phase "+p.Id+" activates contact "+id+" without its active soil and adjacent region/plate. Omit excavated-side contacts.");
                 }
                 foreach(var id in p.Loads)
-                    if(!p.Regions.Contains(Require(lm,id,"active load").Region,StringComparer.OrdinalIgnoreCase))
-                        throw new ArgumentException("Phase "+p.Id+" activates a load on an inactive region.");
+                {
+                    var load=Require(lm,id,"active load");
+                    if(!(load.PlateHost?p.Plates:p.Regions).Contains(load.Region,StringComparer.OrdinalIgnoreCase))
+                        throw new ArgumentException("Phase "+p.Id+" activates a load on an inactive host.");
+                }
             }
             var ordered=new List<PhaseData>();
             while(ordered.Count<phs.Count)

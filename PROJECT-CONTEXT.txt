@@ -32,3 +32,9 @@ Automatic changed in 0.12.0.0: Build/Calculate/all readers now complete synchron
 inside the current GH evaluation. Manual remains asynchronous and button-driven. No third
 mode, no new components, no debounce or automatic queue. Finish Manual jobs first.
 Rhino can be unresponsive during evaluation. Native Octopus acceptance is pending.
+
+Point loads / previews (0.13.0.0): Point Load joins existing Model.Loads and Phase.Active
+loads. Region or plate host, global Fx/Fy per out-of-plane metre, zero moment. Line Load
+and Point Load preview schematic arrows directly, no values or magnitude scaling.
+Optional Preview size is display-only. Native test: docs/POINT-LOAD-PREVIEW-TEST.md.
+Output resource diagnostics and mode-switch behavior changes remain deferred.

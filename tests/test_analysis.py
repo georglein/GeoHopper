@@ -77,7 +77,7 @@ class Handler(BaseHTTPRequestHandler):
             types = {"anchormat": ["AnchorMat"], "n2nanchor": ["Line", "NodeToNodeAnchor"], "platemat": ["PlateMat"], "plate": ["Line", "Plate"], "soilmat": ["SoilMat"], "polygon": ["Polygon", "Soil"],
                      "posinterface": ["Line", "PositiveInterface"],
                      "neginterface": ["Line", "NegativeInterface"],
-                     "lineload": ["Line", "LineLoad"], "phase": ["Phase"]}
+                     "pointload": ["Point", "PointLoad"], "lineload": ["Line", "LineLoad"], "phase": ["Phase"]}
             for kind in types.get(verb, []):
                 guid = str(uuid.uuid4())
                 objects.append({"guid": guid, "type": kind})
@@ -161,6 +161,21 @@ if __name__ == "__main__":
             calculated = [state["names"][c.split()[1]] for c in commands if c.startswith("calculate ")]
             check("Solver invoked in parent-first order", calculated == ["GH_Phase_Initial", "GH_Phase_Install", "GH_Phase_Load"])
             check("Output opens only after final save", commands[-2] == "save" and commands[-1].startswith("view "))
+            r = run(server.server_port, folder, mode="points")
+            check("Mixed point and line loads build and calculate", r["BuildSuccess"] and r["Success"])
+            check("Point loads transfer signed components without unit prefix changes",
+                  'pointload (2 2) "Fx" 1200 "Fy" -3400 "M" 0' in commands and
+                  'pointload (1 0.5) "Fx" -2000 "Fy" 0 "M" 0' in commands)
+            check("Point load creation precedes mesh", max(i for i,c in enumerate(commands) if c.startswith("pointload ")) < commands.index("gotomesh"))
+            for name in ("GH_L_PointForce", "GH_L_PlateForce"):
+                handle = state["staged"][name]
+                check(name + " uses fresh staged handles for all phase resets",
+                      sum(c.startswith("deactivate " + handle + " ") for c in commands) == 3)
+                check(name + " activates only in loaded phase",
+                      [state["names"][c.split()[2]] for c in commands if c.startswith("activate " + handle + " ")] == ["GH_Phase_Load"])
+            r = run(server.server_port, folder, mode="points", fail_command="pointload")
+            check("Point creation failure stops before mesh and returns no receipt",
+                  not r["BuildSuccess"] and not r["HasReceipt"] and "gotomesh" not in commands)
             r = run(server.server_port, folder, mode="plates")
             check("Plate build and staged solve succeed", r["BuildSuccess"] and r["Success"])
             check("Shared plate material created once", sum(c.startswith("platemat ") for c in commands) == 1)
