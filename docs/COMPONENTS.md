@@ -679,3 +679,11 @@ Output lifecycle correction (0.13.1.1): Output can keep its HTTP server alive wi
 no loaded project. The verified native response `404 No active project` on
 GeneralInfo lookup means closed, not a connection failure. Other HTTP errors
 remain failures. Automatic execution still waits synchronously for each operation.
+
+
+Output lifecycle 0.13.1.2: A different active identity after an acknowledged close
+releases the old session without closing the newly exposed project. Identity changes
+before closing or reading still fail. Regression tests cover file, title and GUID
+changes after close, next-variant results and exactly one close. The native log showed
+a successful close followed by changed identity; whether an older project became active
+is inferred, not directly observed. Confirm with a short native optimization run.

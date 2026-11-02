@@ -178,3 +178,11 @@ manual closure. Additional cases reject an unrelated identity-lookup 404, a clos
 404 (even with the same reason), and authentication failure during close verification.
 The synchronous evaluation bridge is unchanged. Full native optimization and resource
 behavior still require the joint Grasshopper test; mocks cannot establish those results.
+
+
+Output lifecycle 0.13.1.2: A different active identity after an acknowledged close
+releases the old session without closing the newly exposed project. Identity changes
+before closing or reading still fail. Regression tests cover file, title and GUID
+changes after close, next-variant results and exactly one close. The native log showed
+a successful close followed by changed identity; whether an older project became active
+is inferred, not directly observed. Confirm with a short native optimization run.

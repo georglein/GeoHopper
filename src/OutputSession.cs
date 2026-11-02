@@ -77,12 +77,23 @@ namespace GeoHopper
             return new OutputIdentity { Guid=guid,File=(string)filename,
                 Title=Convert.ToString(await Property(output,password,guid,"Title").ConfigureAwait(false)) };
         }
-        /// <summary>Refuses a switched/reopened foreign project rather than closing it or reading it as a cached variant.</summary>
+        /// <summary>Describes identity differences without retaining project data or credentials in errors.</summary>
+        private static string OutputIdentityDifference(OutputSession session,OutputIdentity identity)
+        {
+            if(identity==null) return "no active project";
+            var differences=new List<string>();
+            if(!SameFile(identity.File,session.Receipt.Build.File)) differences.Add("file path");
+            if(identity.Title!=Marker(session.Receipt.Build.Model)) differences.Add("project title");
+            if(session.InfoGuid!=null && !String.Equals(session.InfoGuid,identity.Guid,StringComparison.OrdinalIgnoreCase))
+                differences.Add("GeneralInfo identity");
+            return String.Join(", ",differences);
+        }
+        /// <summary>Refuses an unexpected project before reading results or issuing a close command.</summary>
         private static void CheckOutputIdentity(OutputSession session,OutputIdentity identity)
         {
-            if(identity==null || !SameFile(identity.File,session.Receipt.Build.File) || identity.Title!=Marker(session.Receipt.Build.Model) ||
-                (session.InfoGuid!=null && session.InfoGuid!=identity.Guid))
-                throw new InvalidOperationException("Output project changed or does not match the calculated model. No foreign project was closed. Close the affected Output session manually before retrying.");
+            string difference=OutputIdentityDifference(session,identity);
+            if(difference.Length>0)
+                throw new InvalidOperationException("Output project changed or does not match the calculated model ("+difference+"). No foreign project was closed. Close the affected Output session manually before retrying.");
             session.InfoGuid=identity.Guid;
         }
         /// <summary>Writes bounded, password-redacted lifecycle diagnostics without interrupting a valid analysis if logging is unavailable.</summary>
@@ -186,7 +197,15 @@ namespace GeoHopper
                             try { identity=await OutputProject(output,connection.Password).ConfigureAwait(false); }
                             catch(HttpRequestException ex) { if(!ConnectionRefused(ex)) throw; identity=null; }
                             if(identity==null) { closed=true; break; }
-                            CheckOutputIdentity(session,identity);
+                            string difference=OutputIdentityDifference(session,identity);
+                            if(difference.Length>0)
+                            {
+                                // An acknowledged close may reveal another already open project.
+                                // Release our ownership without closing or reading that project.
+                                OutputLog(session.Receipt,connection,"after acknowledged close, active project changed ("+difference+"); leaving it untouched");
+                                closed=true;
+                                break;
+                            }
                             if(attempt<5) await Task.Delay(200).ConfigureAwait(false);
                         }
                         if(!closed) throw new InvalidOperationException("Output project did not close. Build/calculation was not started; close Output manually and retry.");

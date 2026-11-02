@@ -42,11 +42,12 @@ internal static class OutputSessionProbe
             firstError=calc.Success?ReadAll(calc.Receipt,c):calc.Error;
             if(firstError=="")
             {
-                if(scenario=="rebuild" || scenario=="repeat" || scenario=="eager" || scenario=="delayed" || scenario=="manual-close")
+                if(scenario=="rebuild" || scenario=="repeat" || scenario=="eager" || scenario=="delayed" || scenario=="manual-close" || scenario.StartsWith("reveal-"))
                 {
                     if(scenario=="manual-close") Control(c,"manual-close");
+                    if(scenario.StartsWith("reveal-")) Control(c,scenario);
                     secondError=ReadAll(calc.Receipt,c);
-                    if(secondError=="" && scenario=="rebuild")
+                    if(secondError=="" && (scenario=="rebuild" || scenario.StartsWith("reveal-")))
                     {
                         build=SynchronousEvaluation.Run(()=>ModelBuilder.BuildAsync(model,c,args[1],s=>{},"Replace file"));
                         secondError=build.Error;

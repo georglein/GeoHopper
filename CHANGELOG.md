@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.1.2 - Release ownership after acknowledged Output close
+
+- After a verified project has been closed successfully, allow Output to expose a
+  different project. Leave that project untouched and discard the old session.
+- Retain strict identity checks before closing or reading results. Report which
+  identity fields differ; compare GUID strings without case sensitivity.
+- Cover post-close file, title and GUID changes in encrypted lifecycle regression tests.
+
 ## 0.13.1.1 - Recognize closed Output projects
 
 - Treat the native Output response `404 No active project` on GeneralInfo lookup as

@@ -33,6 +33,7 @@ class Input(fixture.Handler):
             fixture.state["closed"] = False
             fixture.state["output_file"] = fixture.state["file"]
             fixture.state["output_info"] = INFO
+            fixture.state["output_title"] = "GeoHopper:AnalysisDemo"
         if command.startswith("calculate "): events.append("calculate")
 
     def observe_environment(self):
@@ -83,6 +84,12 @@ class Output(BaseHTTPRequestHandler):
             assert action == {"name": "close", "filename": ""}, action
             events.append("close")
             if not state.get("close-failure"): state["closed"] = True
+            if any(state.get("reveal-" + field) for field in ("file", "guid", "title")):
+                state["closed"] = False
+                events.append("revealed")
+                if state.get("reveal-file"): state["output_file"] += ".other"
+                if state.get("reveal-guid"): state["output_info"] = str(uuid.uuid4())
+                if state.get("reveal-title"): state["output_title"] = "Other project"
             response = {}
         elif self.path == "/namedobjects":
             name = action["namedobjects"][0]
@@ -98,7 +105,7 @@ class Output(BaseHTTPRequestHandler):
         elif self.path == "/propertyvalues":
             q = action["propertyvalues"]
             owner, prop = q["owner"], q["propertyname"]
-            values = {"Filename": state.get("output_file", state["file"]), "Title": "GeoHopper:AnalysisDemo",
+            values = {"Filename": state.get("output_file", state["file"]), "Title": state.get("output_title", "GeoHopper:AnalysisDemo"),
                       "UnitLength": "m", "UnitForce": "N", "Name": state.get("output_names", {}).get(owner, state.get("source_name", "") + "_1")}
             response = {"queries": {owner: {"properties": {prop: {"value": values[prop]}}}}}
         elif self.path == "/list":
@@ -135,7 +142,7 @@ if __name__ == "__main__":
     check = fixture.check
     try:
         with tempfile.TemporaryDirectory(prefix="GeoHopper-output-") as folder:
-            for scenario in ("repeat", "eager", "delayed", "rebuild", "recalculate", "manual-close", "foreign", "identity", "close-failure", "identity-404", "close-404", "verify-401"):
+            for scenario in ("repeat", "eager", "delayed", "reveal-file", "reveal-guid", "reveal-title", "rebuild", "recalculate", "manual-close", "foreign", "identity", "close-failure", "identity-404", "close-404", "verify-401"):
                 events.clear()
                 result = fixture.run(input_server.server_port, folder, mode="sessions-" + scenario,
                                      output_port=output_server.server_port, ready_delay=2 if scenario == "delayed" else 0)
@@ -146,13 +153,13 @@ if __name__ == "__main__":
                     check(scenario + " refuses unsafe or failed cleanup", events.count("close") == (1 if scenario in ("close-failure", "verify-401") else 0))
                 else:
                     check(scenario + " completes subsequent reads", result["SecondSuccess"])
-                    expected = 2 if scenario in ("rebuild", "recalculate", "manual-close") else 1
+                    expected = 2 if scenario in ("rebuild", "recalculate", "manual-close", "reveal-file", "reveal-guid", "reveal-title") else 1
                     check(scenario + " avoids redundant view calls", events.count("view") == expected)
-                    if scenario in ("rebuild", "recalculate"):
+                    if scenario in ("rebuild", "recalculate") or scenario.startswith("reveal-"):
                         check(scenario + " closes old project exactly once", events.count("close") == 1)
                         close = events.index("close")
                         check(scenario + " closes before next view", close < len(events) - 1 - events[::-1].index("view"))
-                        if scenario == "rebuild": check("Cleanup precedes new Input project", close < len(events) - 1 - events[::-1].index("new"))
+                        if scenario == "rebuild" or scenario.startswith("reveal-"): check("Cleanup precedes new Input project", close < len(events) - 1 - events[::-1].index("new"))
                         else: check("Cleanup precedes recalculation", events[close + 1] == "calculate")
                         check(scenario + " queries new variant namespace", "point:2" in events and "plate:2" in events and "anchor:2" in events)
             events.clear()
