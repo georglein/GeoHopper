@@ -124,7 +124,7 @@ namespace GeoHopper
                     await PlaxisClient.PostAsync(http,"environment",PlaxisClient.Map("name","new","filename",""),connection.Password).ConfigureAwait(false);
                     report("Configuring project units and model settings...");
                     await Command(http,connection.Password,"setproperties Project \"Title\" "+Rules.Quote(Marker(model))+
-                        " \"UnitLength\" \"m\" \"UnitForce\" \"N\" \"UnitTime\" \"s\" \"ModelType\" "+Rules.Quote(model.ModelType)+" \"ElementType\" \"15-Noded\"").ConfigureAwait(false);
+                        " \"UnitLength\" \"m\" \"UnitForce\" \"N\" \"UnitTime\" \"s\" \"ModelType\" "+Rules.Quote(model.ModelType == "Axisymmetric" ? "axisymmetry" : model.ModelType)+" \"ElementType\" \"15-Noded\"").ConfigureAwait(false);
                     // Explicit SI project units: no hidden Pa-to-kPa or N-to-kN conversion.
                     report("Initializing model contour...");
                     await Command(http,connection.Password,"initializerectangular SoilContour "+Rules.N(model.MinX)+" "+Rules.N(model.MinY)+" "+

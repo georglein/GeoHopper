@@ -1,11 +1,11 @@
 # Virtual laboratory WP1: HSsmall and axisymmetric transfer
 
-Target: 0.14.0.0. This is a material/geometry transfer test, not a triaxial calculation.
+Target: 0.14.0.1. This is a material/geometry transfer test, not a triaxial calculation.
 Keep GH/Rhino/PLAXIS test files outside the repository. The existing wall demo is unchanged.
 
 ## Grasshopper setup
 
-1. After installation, restart Rhino and check GeoHopper version 0.14.0.0. Use metres.
+1. After installation, restart Rhino and check GeoHopper version 0.14.0.1. Use metres.
 2. Create a closed World XY rectangle with corners (0,0), (0.025,0), (0.025,0.10),
    (0,0.10). X is radius: do not centre the rectangle across negative X.
 3. Add Material - HSsmall. Keep its documented synthetic defaults; ID LabSoil.

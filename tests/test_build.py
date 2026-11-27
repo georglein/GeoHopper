@@ -61,6 +61,12 @@ class Handler(BaseHTTPRequestHandler):
             invalid_saturated_weight = (verb == "soilmat" and '"Non-porous"' in command
                                         and '"gammaSat"' in command)
             ok = ok and not invalid_saturated_weight
+            # Native enumeration uses axisymmetry, not the Grasshopper display label.
+            if command.startswith("setproperties Project"):
+                tokens = shlex.split(command)
+                if "ModelType" in tokens:
+                    model_type = tokens[tokens.index("ModelType") + 1]
+                    ok = ok and model_type.lower().replace(" ", "") in ("planestrain", "axisymmetry")
             objects = []
             if verb == "soilmat":
                 guid = str(uuid.uuid4())
@@ -126,7 +132,7 @@ if __name__ == "__main__":
             check("Axisymmetric HSsmall geometry-only build succeeds", r["Success"])
             cmds = [a["commands"][0] for path, a in observed if path == "/commands"]
             project = next(shlex.split(c) for c in cmds if c.startswith("setproperties Project"))
-            check("Native project configured axisymmetric", project[project.index("ModelType")+1] == "Axisymmetric")
+            check("Native project configured axisymmetric", project[project.index("ModelType")+1] == "axisymmetry")
             material = shlex.split(next(c for c in cmds if c.startswith("soilmat ")))
             props = dict(zip(material[1::2], material[2::2]))
             check("Drained HSsmall selected without legacy elastic properties", props["SoilModel"] == "HS small" and props["DrainageType"] == "Drained" and "Eref" not in props and "nu" not in props)

@@ -1,5 +1,13 @@
 # Excavation demo work packages
 
+## WP1 native model-type hotfix (0.14.0.1)
+
+Checkpoint: 35a25bd. Translate Axisymmetric to native axisymmetry without changing
+Grasshopper ports or labels. Full build: 489 assertions passed, 25 icons verified.
+Published via publish.ps1 with Rhino closed. Previous binary backup:
+artifacts/backups/20261127-201447-936. Native GH/PLAXIS retest remains pending;
+HSsmall and axisymmetric models remain geometry/material-only.
+
 ## Virtual laboratory WP1 (0.14.0.0)
 
 Checkpoint: 5e7d4d2. Branch: codex/virtual-lab-wp1.

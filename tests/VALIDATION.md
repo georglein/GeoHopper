@@ -1,5 +1,14 @@
 # Validation scope
 
+## Native model-type hotfix (0.14.0.1)
+
+The maintainer reported PLAXIS rejecting Axisymmetric and requiring axisymmetry.
+The adapter now translates the display label; the encrypted build double rejects
+invalid native model-type labels. The full build passed 489 assertions and checked
+25 embedded icons. Native transfer must be retried; HSsmall field acceptance is
+still pending. The first sandboxed run could not complete its loopback protocol
+test; the full run with loopback access passed.
+
 ## Virtual laboratory WP1 (0.14.0.0)
 
 The WP1 full build passed **489 automated assertions** and verified 25 embedded icons.

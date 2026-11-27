@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0.1 - Native axisymmetric model type
+
+- Translate the unchanged Grasshopper label Axisymmetric to the native PLAXIS token
+  axisymmetry. Correct the protocol test to reject the display label as a native value.
+- Preserve existing ports, definitions and plane-strain command behavior.
+
 ## 0.14.0.0 - Virtual laboratory WP1
 
 - Add Material - HSsmall with a shared continuum-material output, SI stiffness/pressure,

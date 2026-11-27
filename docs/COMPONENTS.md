@@ -54,7 +54,7 @@ created by this component. HSsmall is not accepted as an existing MC interface m
 See [WP1 joint test](VIRTUAL-LAB-WP1-TEST.md).
 
 
-Current catalogue: **0.14.0.0**, 25 components. The version notes below explain
+Current catalogue: **0.14.0.1**, 25 components. The version notes below explain
 compatible additions; port tables and the Manual/Automatic section describe current behavior.
 The maintainer reported the excavation demo working after 0.8.0.1. This is workflow
 acceptance, not independent numerical validation. See [validation scope](../tests/VALIDATION.md).
@@ -238,6 +238,7 @@ Supports 1 to 100 regions. Interior overlap is rejected; shared boundaries and p
 contacts are permitted. Do not place a wall inside an uncut soil rectangle.
 Partition the soil around the wall into non-overlapping polygons.
 
+The Axisymmetric label is translated to the native PLAXIS token `axisymmetry`.
 Model type selects Plane strain or Axisymmetric; the element type remains 15-Noded.
 Axisymmetric and HSsmall are geometry/material-only in virtual-laboratory WP1.
 Geometry validation does not establish a physically valid calculation model.
