@@ -1,5 +1,19 @@
 # SI units and coordinates
 
+## Axisymmetric and HSsmall WP1 (0.14.0.0)
+
+Axisymmetric X is radial distance in metres and must be nonnegative, including the
+contour margin; Y is axial position. Rhino-to-SI conversion is unchanged. Region.Area
+is meridional polygon area [m2], not volume per metre for axisymmetric interpretation.
+Material Quantity rejects axisymmetric models until a revolved-volume contract exists.
+
+HSsmall stiffnesses, pRef and cohesion are Pa; weights are N/m3; phi/psi are radians
+converted to degrees only in native commands. gamma0.7 is dimensionless: 0.0001 means
+0.01%, not 0.0001%. It is a shear-strain parameter, not imposed axial strain.
+The zero-weight defaults describe an idealized laboratory material; native triaxial
+boundaries, confinement and strain histories are not implemented in WP1.
+
+
 WP3 results are always metres and radians, regardless of Rhino display units.
 Ux is right-positive, Uy up-positive, Settlement=-Uy down-positive. Chord rotation
 is counterclockwise-positive. Magnitude is sampled sqrt(Ux^2+Uy^2), not a field maximum.

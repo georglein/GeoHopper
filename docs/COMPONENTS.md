@@ -1,6 +1,60 @@
 # Component catalogue
 
-Current catalogue: **0.13.1.2**, 24 components. The version notes below explain
+## Virtual laboratory WP1 additions
+
+**Model** appends `Model type` at input index 9 (tenth input), text, default `Plane strain`.
+`Axisymmetric` interprets X as radius about X=0 and Y as axial coordinate. All region
+points and the contour margin must remain at X >= 0. Existing inputs/GUID are unchanged.
+Saved older Model instances that lack the new port may need replacement with a fresh
+Model component and reconnection of the existing wires. Existing defaults remain plane strain.
+In WP1, Axisymmetric rejects Mesh, Phases, Loads, Interfaces, Plates and Anchors.
+Any model containing HSsmall also rejects Mesh/Phases. These are explicit release-scope
+limits, not limitations of PLAXIS itself. Material Quantity supports only plane strain;
+Region.Area is a geometric section area and is not axisymmetric volume.
+
+### Material - HSsmall
+
+Category: Materials. GUID: `7bcad175-64c1-40a3-9050-43efc55b136a`.
+Output: `Material`, compatible with Region. No dedicated specimen
+component is required. Colour affects preview only. Native family: `HS small`, Drained.
+
+| Input index | Input | Default | Unit |
+|---|---|---:|---|
+| 0 | ID | LabSoil | text |
+| 1 | E50ref | 30000000 | Pa |
+| 2 | Eoedref | 30000000 | Pa |
+| 3 | Eurref | 90000000 | Pa |
+| 4 | nuUr | 0.2 | dimensionless |
+| 5 | Power m | 0.5 | dimensionless |
+| 6 | Reference pressure | 100000 | Pa |
+| 7 | G0ref | 100000000 | Pa |
+| 8 | gamma0.7 | 0.0001 | dimensionless (not percent) |
+| 9 | Unit weight | 0 | N/m3 |
+| 10 | Saturated weight | 0 | N/m3 |
+| 11 | Cohesion | 1000 | Pa |
+| 12 | Friction | pi/6 | rad |
+| 13 | Dilatancy | 0 | rad |
+| 14 | Failure ratio Rf | 0.9 | dimensionless |
+| 15 | OCR | 1 | dimensionless |
+| 16 | Colour | soil brown | display colour |
+
+Defaults are synthetic, weightless-laboratory values, not field-soil recommendations.
+All numbers must be finite. Stiffnesses and reference pressure must be positive;
+Eurref >= E50ref and Eoedref; nuUr is 0..0.499, m is 0..1, 0 < Rf < 1, OCR >= 1.
+The supported small-strain domain is Gurref <= G0ref <= 10 Gurref, where
+Gurref = Eurref / (2(1+nuUr)); gamma0.7 is 1e-12..1. Zero small-strain enhancement
+at G0ref=Gurref is allowed. Friction is positive and below pi/2; 0 <= psi <= phi.
+Unit weights are nonnegative and saturated weight is at least unsaturated weight.
+Numeric upper bounds and the Eurref ordering are conservative adapter scope checks.
+
+Advanced defaults are explicitly unlocked (`UseDefault=False`). K0nc is computed as
+1-sin(phi), POP is zero and dilatancy cut-off is disabled. Other unexposed PLAXIS material
+settings retain native defaults; no complete initial stress state or lab loading path is
+created by this component. HSsmall is not accepted as an existing MC interface material.
+See [WP1 joint test](VIRTUAL-LAB-WP1-TEST.md).
+
+
+Current catalogue: **0.14.0.0**, 25 components. The version notes below explain
 compatible additions; port tables and the Manual/Automatic section describe current behavior.
 The maintainer reported the excavation demo working after 0.8.0.1. This is workflow
 acceptance, not independent numerical validation. See [validation scope](../tests/VALIDATION.md).
@@ -164,13 +218,14 @@ Category: Model. Nickname: Model.
 | Regions | required | One flattened list of all regions |
 | Margin [m] | 0 | Extra contour bounds; must be zero for analysis |
 | Interfaces | optional | Flattened Interface definitions |
-| Loads | optional | Flattened Line Load definitions |
+| Loads | optional | Flattened Line Load and Point Load definitions |
 | Phases | optional | Flattened Phase definitions |
 | Mesh | optional | Mesh Settings definition |
 | Plates | optional | Flattened Plate definitions; geometry-only builds are allowed |
 | Anchors | optional | Flattened Node-to-Node Anchor definitions |
+| Model type | Plane strain | Plane strain or Axisymmetric; appended at index 9 |
 
-The last four ports are appended in 0.3.0.0. With all disconnected, WP1 behavior remains.
+With optional analysis inputs disconnected, Build transfers geometry and materials only.
 Any analysis input requires Mesh Settings and 2 to 30 phases. Analysis phases must have
 exactly one initial phase, valid parents and no cycle. Model topologically sorts them.
 Contact boundaries and load hosts are checked geometrically before transfer.
@@ -183,7 +238,8 @@ Supports 1 to 100 regions. Interior overlap is rejected; shared boundaries and p
 contacts are permitted. Do not place a wall inside an uncut soil rectangle.
 Partition the soil around the wall into non-overlapping polygons.
 
-WP1 fixes the analysis type to plane strain and the element type to 15-Noded.
+Model type selects Plane strain or Axisymmetric; the element type remains 15-Noded.
+Axisymmetric and HSsmall are geometry/material-only in virtual-laboratory WP1.
 Geometry validation does not establish a physically valid calculation model.
 GUID: 84a71ed2-4b66-4ce5-972f-c35bab71ed04.
 
@@ -199,7 +255,7 @@ Category: Model. Nickname: Build.
 | Build | false | Button; one transfer on its rising edge |
 | Save mode | New file | New file or Replace file (case-insensitive) |
 | Base filename | empty | Filename only; empty uses Model ID; optional .p2dx suffix |
-| Mode | Manual | Manual: rising Build button; Automatic: changed valid inputs after 500 ms |
+| Mode | Manual | Manual: rising Build button; Automatic: entry or changed valid inputs, synchronous |
 
 | Output | Meaning |
 |---|---|

@@ -323,6 +323,18 @@
       "png24": "png/24/point-load.png",
       "png48": "png/48/point-load.png",
       "png96": "png/96/point-load.png"
+    },
+    {
+      "id": "material-hssmall",
+      "title": "Material - HSsmall",
+      "componentClass": "HsSmallMaterialComponent",
+      "category": "Material",
+      "pluginCategory": "Materials",
+      "meaning": "Small-strain stiffness degradation curve",
+      "svg": "svg/material-hssmall.svg",
+      "png24": "png/24/material-hssmall.png",
+      "png48": "png/48/material-hssmall.png",
+      "png96": "png/96/material-hssmall.png"
     }
   ]
 }

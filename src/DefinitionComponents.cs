@@ -145,7 +145,7 @@ namespace GeoHopper
         protected override void RegisterOutputParams(GH_OutputParamManager p)
         {
             p.AddGenericParameter("Region","Region","Validated region in metres",GH_ParamAccess.item);
-            p.AddNumberParameter("Area [m2]","Area","Cross-section area [m2]; equals volume per metre of out-of-plane length",GH_ParamAccess.item);
+            p.AddNumberParameter("Area [m2]","Area","XY section area [m2]; only plane strain interprets this as volume per out-of-plane metre",GH_ParamAccess.item);
             p.AddColourParameter("Colour","Colour","Material display colour",GH_ParamAccess.item);
         }
         /// <inheritdoc/>
@@ -219,7 +219,7 @@ namespace GeoHopper
     public sealed class ModelComponent : DefinitionComponent
     {
         /// <summary>Creates the validated model assembly component.</summary>
-        public ModelComponent():base("Model","Model","Collects non-overlapping regions into a plane-strain model description.","Model") {}
+        public ModelComponent():base("Model","Model","Collects non-overlapping regions. Axisymmetric WP1 supports geometry/material transfer only.","Model") {}
         /// <inheritdoc/>
         protected override void RegisterInputParams(GH_InputParamManager p)
         {
@@ -232,6 +232,7 @@ namespace GeoHopper
             p.AddGenericParameter("Mesh","Mesh","Optional Mesh Settings; requires at least two phases",GH_ParamAccess.item); p[6].Optional=true;
             p.AddGenericParameter("Plates","Plates","Optional straight structural plates; flatten this input",GH_ParamAccess.list); p[7].Optional=true;
             p.AddGenericParameter("Anchors","Anchors","Optional Node-to-Node Anchor definitions; flatten this input",GH_ParamAccess.list); p[8].Optional=true;
+            p.AddTextParameter("Model type","Type","Plane strain (default) or Axisymmetric; X is radius. Axisymmetric WP1: geometry/materials only.",GH_ParamAccess.item,"Plane strain");
         }
         /// <inheritdoc/>
         protected override void RegisterOutputParams(GH_OutputParamManager p)
@@ -250,8 +251,9 @@ namespace GeoHopper
                 data.GetDataList(3,contacts); data.GetDataList(4,loads); data.GetDataList(5,phases); data.GetData(6,ref mesh);
                 var plates=new List<object>(); data.GetDataList(7,plates);
                 var anchors=new List<object>(); data.GetDataList(8,anchors);
+                string modelType="Plane strain"; if(!data.GetData(9,ref modelType)) return;
                 var model=new ModelData(id,raw.Select(Unwrap<RegionData>),margin,contacts.Select(Unwrap<InterfaceData>),
-                    loads.Select(Unwrap<LoadData>),phases.Select(Unwrap<PhaseData>),mesh==null?null:Unwrap<MeshData>(mesh),plates.Select(Unwrap<PlateData>),anchors.Select(Unwrap<AnchorData>));
+                    loads.Select(Unwrap<LoadData>),phases.Select(Unwrap<PhaseData>),mesh==null?null:Unwrap<MeshData>(mesh),plates.Select(Unwrap<PlateData>),anchors.Select(Unwrap<AnchorData>),modelType);
                 data.SetData(0,new DefinitionGoo<ModelData>(model));
                 data.SetData(1,model+"\nTarget project Title: "+ModelBuilder.Marker(model)+"\nSI: m, N, s. "+
                     (model.Analysis==null?"Geometry/materials only.":model.Analysis.Phases.Count+" dry phases; Build prepares mesh/phases, Calculate runs analysis."));

@@ -50,11 +50,45 @@ namespace GeoHopper
         }
     }
 
+    /// <summary>Explicit constitutive family; existing MC-only contacts and K0 guards remain restricted.</summary>
+    internal enum MaterialKind { LinearElastic, MohrCoulomb, HSsmall }
+
+    /// <summary>Immutable HSsmall stiffness and hardening controls, in SI.</summary>
+    internal sealed class HsSmallData
+    {
+        internal readonly double E50, Eoed, Eur, NuUr, M, Pref, G0, Gamma07, Rf, Ocr;
+        /// <summary>Checks the supported drained parameter domain and stiffness consistency.</summary>
+        internal HsSmallData(double e50,double eoed,double eur,double nuUr,double m,double pref,
+            double g0,double gamma07,double rf,double ocr)
+        {
+            Rules.Range(e50,1e-9,1e15,"E50ref [Pa]"); Rules.Range(eoed,1e-9,1e15,"Eoedref [Pa]");
+            Rules.Range(eur,1e-9,1e15,"Eurref [Pa]"); Rules.Range(nuUr,0,0.499,"nuUr");
+            Rules.Range(m,0,1,"Power m (supported range)"); Rules.Range(pref,1e-9,1e12,"Reference pressure [Pa]");
+            Rules.Range(gamma07,1e-12,1,"gamma0.7 [-]"); Rules.Range(rf,1e-9,0.999999999,"Failure ratio Rf");
+            Rules.Range(ocr,1,1e6,"OCR");
+            if(eur<e50 || eur<eoed) throw new ArgumentException("Eurref must be at least E50ref and Eoedref in the supported HSsmall parameter domain.");
+            double gur=eur/(2*(1+nuUr));
+            Rules.Range(g0,gur,10*gur,"G0ref [Pa]; supported range Gurref to 10*Gurref");
+            E50=e50; Eoed=eoed; Eur=eur; NuUr=nuUr; M=m; Pref=pref; G0=g0; Gamma07=gamma07; Rf=rf; Ocr=ocr;
+        }
+        /// <summary>Returns explicit constitutive settings; K0nc is derived from friction, POP is zero.</summary>
+        internal string Parameters(double phi)
+        {
+            return " "+String.Join(" ",new[]{
+                Rules.Quote("E50ref"),Rules.N(E50),Rules.Quote("Eoedref"),Rules.N(Eoed),Rules.Quote("Eurref"),Rules.N(Eur),Rules.Quote("nuUr"),Rules.N(NuUr),
+                Rules.Quote("powerm"),Rules.N(M),Rules.Quote("pRef"),Rules.N(Pref),Rules.Quote("G0ref"),Rules.N(G0),Rules.Quote("gamma07"),Rules.N(Gamma07),
+                Rules.Quote("Rf"),Rules.N(Rf),Rules.Quote("K0nc"),Rules.N(1-Math.Sin(phi)),Rules.Quote("OCR"),Rules.N(Ocr),Rules.Quote("POP"),"0"});
+        }
+    }
+
     /// <summary>Immutable material definition in Pa, N/m3 and radians; colour is display metadata.</summary>
     internal sealed class MaterialData
     {
         internal readonly string Id;
-        internal readonly bool MohrCoulomb;
+        internal readonly MaterialKind Kind;
+        internal readonly HsSmallData SmallStrain;
+        /// <summary>Preserves existing restrictions that specifically require Mohr-Coulomb.</summary>
+        internal bool MohrCoulomb { get { return Kind==MaterialKind.MohrCoulomb; } }
         internal readonly double E, Nu, GammaUnsat, GammaSat, Cohesion, Phi, Psi;
         internal readonly int Argb;
         /// <summary>Validates drained MC or non-porous linear-elastic input without contacting PLAXIS.</summary>
@@ -69,12 +103,24 @@ namespace GeoHopper
             Rules.Range(c, 0, 1e12, "Cohesion [Pa]");
             Rules.Range(phi, 0, Math.PI / 2 - 1e-5, "Friction angle [rad]");
             Rules.Range(psi, 0, phi, "Dilatancy angle [rad]");
-            MohrCoulomb = mc; E = e; Nu = nu; GammaUnsat = gu; GammaSat = gs;
+            Kind = mc?MaterialKind.MohrCoulomb:MaterialKind.LinearElastic; E = e; Nu = nu; GammaUnsat = gu; GammaSat = gs;
             Cohesion = c; Phi = phi; Psi = psi; Argb = argb;
+        }
+        /// <summary>Creates drained HSsmall while sharing region, preview and material identity contracts.</summary>
+        internal MaterialData(string id,HsSmallData small,double gu,double gs,double c,double phi,double psi,int argb)
+            :this(id,true,small==null?1:small.E50,small==null?0.2:small.NuUr,gu,gs,c,phi,psi,argb)
+        {
+            if(small==null) throw new ArgumentException("HSsmall parameters are required.");
+            if(phi<=0) throw new ArgumentException("HSsmall currently requires a positive friction angle.");
+            Kind=MaterialKind.HSsmall; SmallStrain=small;
         }
         /// <summary>Creates a command for a project explicitly configured in metres and newtons.</summary>
         internal string Command()
         {
+            if(Kind==MaterialKind.HSsmall)
+                return "soilmat \"Identification\" "+Rules.Quote(Id)+" \"SoilModel\" \"HS small\" \"DrainageType\" \"Drained\""+
+                    " \"UseDefault\" False \"DilatancyCutOff\" False \"gammaUnsat\" "+Rules.N(GammaUnsat)+" \"gammaSat\" "+Rules.N(GammaSat)+
+                    " \"cRef\" "+Rules.N(Cohesion)+" \"phi\" "+Rules.N(Phi*180/Math.PI)+" \"psi\" "+Rules.N(Psi*180/Math.PI)+SmallStrain.Parameters(Phi);
             string text = "soilmat \"Identification\" " + Rules.Quote(Id) +
                 " \"SoilModel\" " + Rules.Quote(MohrCoulomb ? "Mohr-Coulomb" : "Linear elastic") +
                 " \"DrainageType\" " + Rules.Quote(MohrCoulomb ? "Drained" : "Non-porous") +
@@ -90,7 +136,7 @@ namespace GeoHopper
         /// <summary>Includes display colour in the definition identity, without sending it to PLAXIS.</summary>
         internal string Signature() { return Command() + "|" + Argb.ToString(CultureInfo.InvariantCulture); }
         /// <summary>Displays readable material information in GH panels.</summary>
-        public override string ToString() { return Id + (MohrCoulomb ? " | Mohr-Coulomb" : " | Linear elastic"); }
+        public override string ToString() { return Id + (Kind==MaterialKind.HSsmall?" | HSsmall (Drained)":MohrCoulomb ? " | Mohr-Coulomb" : " | Linear elastic"); }
     }
 
     /// <summary>Immutable, simple polygon paired with one material. Holes are not supported in WP1.</summary>
@@ -124,7 +170,7 @@ namespace GeoHopper
     /// <summary>Validated model snapshot; adjoining regions are allowed, overlapping interiors are rejected.</summary>
     internal sealed class ModelData
     {
-        internal readonly string Id, Fingerprint;
+        internal readonly string Id, Fingerprint, ModelType;
         internal readonly ReadOnlyCollection<RegionData> Regions;
         internal readonly ReadOnlyCollection<MaterialData> Materials;
         internal readonly AnalysisData Analysis;
@@ -134,8 +180,11 @@ namespace GeoHopper
         /// <summary>Checks IDs, material consistency, polygon overlap and automatic model extents.</summary>
         internal ModelData(string id, IEnumerable<RegionData> regions, double margin,
             IEnumerable<InterfaceData> interfaces=null, IEnumerable<LoadData> loads=null,
-            IEnumerable<PhaseData> phases=null, MeshData mesh=null, IEnumerable<PlateData> plates=null, IEnumerable<AnchorData> anchors=null)
+            IEnumerable<PhaseData> phases=null, MeshData mesh=null, IEnumerable<PlateData> plates=null, IEnumerable<AnchorData> anchors=null, string modelType="Plane strain")
         {
+            ModelType=String.Equals((modelType??"").Trim(),"Axisymmetric",StringComparison.OrdinalIgnoreCase)?"Axisymmetric":
+                String.Equals((modelType??"").Trim(),"Plane strain",StringComparison.OrdinalIgnoreCase)?"Plane strain":null;
+            if(ModelType==null) throw new ArgumentException("Model type must be Plane strain or Axisymmetric.");
             Id = Rules.Id(id); Rules.Range(margin, 0, 1e5, "Model margin [m]");
             var list = regions.ToList();
             if (list.Count == 0 || list.Count > 100) throw new ArgumentException("Provide between 1 and 100 regions.");
@@ -176,6 +225,14 @@ namespace GeoHopper
                 throw new ArgumentException("Anchor material IDs must differ from continuum, plate and generated contact material IDs.");
             var forces=(loads??Enumerable.Empty<LoadData>()).ToList();
             var stages=(phases??Enumerable.Empty<PhaseData>()).ToList();
+            if(ModelType=="Axisymmetric")
+            {
+                if(MinX<0) throw new ArgumentException("Axisymmetric geometry and contour margin must remain at X >= 0; X is radius.");
+                if(mesh!=null || stages.Count>0 || forces.Count>0 || contacts.Count>0 || plateList.Count>0 || anchorList.Count>0)
+                    throw new ArgumentException("Axisymmetric WP1 supports geometry/material transfer only. Disconnect Mesh, Phases, Loads, Interfaces, Plates and Anchors until axisymmetric boundary conditions are supported.");
+            }
+            if(materials.Any(m=>m.Kind==MaterialKind.HSsmall) && (mesh!=null || stages.Count>0))
+                throw new ArgumentException("HSsmall WP1 supports geometry/material transfer only; staged analysis is not yet enabled.");
             if(mesh!=null || contacts.Count>0 || forces.Count>0 || stages.Count>0)
             {
                 if(margin!=0) throw new ArgumentException("Analysis currently requires Margin=0 so the model boundaries coincide with the region bounds.");
@@ -183,11 +240,11 @@ namespace GeoHopper
                 if(contacts.Any(c=>materials.Any(m=>String.Equals(m.Id,"GH_Contact_"+c.Id,StringComparison.OrdinalIgnoreCase))))
                     throw new ArgumentException("Material ID conflicts with an automatically generated GH_Contact_ name.");
             }
-            Fingerprint = Rules.Hash(Id + "|" + Rules.N(margin) + "|" + String.Join("|", list.Select(r => r.Signature()))+
+            Fingerprint = Rules.Hash(Id + "|" + ModelType + "|" + Rules.N(margin) + "|" + String.Join("|", list.Select(r => r.Signature()))+
                 (Analysis==null?"":"|"+Analysis.Signature())+"|"+String.Join("|",Plates.Select(p=>p.Signature()))+"|"+String.Join("|",Anchors.Select(a=>a.Signature())));
         }
         /// <summary>Describes this immutable model without serializing a PLAXIS session.</summary>
-        public override string ToString() { return Id + " | " + Regions.Count + " regions | " + Materials.Count + " continuum materials | " + Plates.Count + " plates | " + Anchors.Count + " anchors"; }
+        public override string ToString() { return Id + " | " + ModelType + " | " + Regions.Count + " regions | " + Materials.Count + " continuum materials | " + Plates.Count + " plates | " + Anchors.Count + " anchors"; }
     }
 }
 

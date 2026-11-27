@@ -1,6 +1,6 @@
 GeoHopper - Current project context
 
-Current implementation: 0.13.1.2, 24 Grasshopper components with embedded icons.
+Current implementation: 0.14.0.0, 25 Grasshopper components with embedded icons.
 Working repository: C:\Dev\GeoHopper. The former OneDrive source is an archive.
 Language: English code, comments, UI and documentation. Physical inputs/outputs: SI.
 
@@ -30,13 +30,21 @@ a newly exposed different project is left untouched and the old session is disca
 Unexpected identity changes before closing or reading still fail. No process is killed.
 Lifecycle diagnostics go to GeoHopper-output.log beside the generated model.
 
-Validation: last full build of 0.13.1.2 passed 455 automated assertions. These use
+Validation: 0.14.0.0 passed 489 automated assertions and verified 25 embedded icons.
+See tests/VALIDATION.md; native laboratory WP1 acceptance remains pending. These use
 protocol doubles and do not certify FEM results. The maintainer reported the excavation
 workflow working after the 0.8.0.1 correction and the Automatic chain working in joint
 tests. Numerical validation and long-run resource stability are not established by this.
 See tests/VALIDATION.md for current scope and historical test records.
 
-Current limitations: dry small-deformation plane strain; no groundwater/consolidation
+Virtual laboratory WP1: Material - HSsmall outputs the ordinary Region material type.
+Model appends Model type (input index 9), default Plane strain; Axisymmetric requires
+nonnegative radial X including contour margin. HSsmall and axisymmetric transfer are
+geometry/material-only in WP1: no Mesh or Phases. Axisymmetric structures/loads/contacts
+are also rejected. Material Quantity rejects axisymmetric models rather than reporting
+an incorrect extruded volume. Next: joint VIRTUAL-LAB-WP1-TEST.md, then WP2 boundaries.
+
+Current analysis limitations: dry small-deformation plane strain; no groundwater/consolidation
 controls, SSR safety-phase workflow or built-in optimization engine. Sampled results
 are not whole-model extrema. Further features require separate work packages.
 

@@ -120,6 +120,7 @@ namespace GeoHopper
         /// <summary>Sums section area for a named material; equal numerically to volume per metre of extrusion.</summary>
         internal static double MaterialArea(ModelData model,string material)
         {
+            if(model.ModelType!="Plane strain") throw new ArgumentException("Material Quantity currently supports plane-strain extrusion only, not axisymmetric volume.");
             material=Rules.Id(material);
             var regions=model.Regions.Where(r=>String.Equals(r.Material.Id,material,StringComparison.OrdinalIgnoreCase)).ToList();
             if(regions.Count==0) throw new ArgumentException("No model regions use material "+material+".");

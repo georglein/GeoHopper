@@ -12,7 +12,7 @@ analysis, and read displacements, structural forces and material quantities back
 parametric workflow. The connection uses the local encrypted scripting API directly:
 no Python backend or JSON exchange files are needed at runtime.
 
-Current development version: **0.13.1.2**, with 24 components. Long-run native resource
+Current development version: **0.14.0.0**, with 25 components. Long-run native resource
 acceptance remains open. This is a prototype, not a validated design tool.
 Rhino and PLAXIS are separate proprietary products and are not included.
 GeoHopper is an independent project, not an official Seequent, Bentley or McNeel product.
@@ -24,6 +24,7 @@ GeoHopper is an independent project, not an official Seequent, Bentley or McNeel
 | GeoHopper Connection | Check the Input server and provide connection settings |
 | Material - Linear Elastic | Define a non-porous elastic continuum material |
 | Material - Mohr-Coulomb | Define drained soil properties |
+| Material - HSsmall | Define drained small-strain soil parameters (geometry/material transfer in WP1) |
 | Plate Material | Define isotropic elastic plate section stiffness and weight |
 | Plate | Define a straight structural plate with material-coloured preview |
 | Anchor Material | Define elastic axial rigidity per element and out-of-plane spacing |
@@ -73,7 +74,9 @@ See [units and signs](docs/UNITS.md) and the [save-mode test guide](docs/SAVE-MO
 
 ## Scope and limitations
 
-The current analysis supports dry, small-deformation plane-strain continuum models,
+Model supports Plane strain and Axisymmetric. In virtual-laboratory WP1, Axisymmetric
+and HSsmall support geometry/material transfer only; phases and meshing are rejected.
+The existing analysis supports dry, small-deformation plane-strain continuum models,
 standard supports, gravity initialization and plastic construction phases.
 There are no groundwater/consolidation controls, SSR safety-phase workflow, built-in optimizer loop or arbitrary support
 components. Sampled displacement and chord rotation are not whole-model maxima.
@@ -82,7 +85,8 @@ Material volume is a quantity, not a cost estimate.
 Automated tests check data validation and protocol behavior; they do not certify the
 physical model or FE solution. Verify geometry, contacts, phase activation, convergence
 and mesh/domain sensitivity before interpreting engineering results.
-See [validation scope](tests/VALIDATION.md) and [architecture](docs/ARCHITECTURE.md).
+See [validation scope](tests/VALIDATION.md), [architecture](docs/ARCHITECTURE.md) and
+the [virtual laboratory WP1 test](docs/VIRTUAL-LAB-WP1-TEST.md).
 
 ## Examples
 

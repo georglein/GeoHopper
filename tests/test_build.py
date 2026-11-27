@@ -4,6 +4,7 @@ Vendor encryption verifies the wire codec, not PLAXIS modeling semantics.
 Never connects to an existing Input server or opens a user project.
 """
 import json
+import shlex
 import os
 import secrets
 import subprocess
@@ -94,13 +95,13 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
-def run(port, folder, save_mode="New file", filename="", **options):
+def run(port, folder, save_mode="New file", filename="", scenario="legacy", **options):
     """Reset mock state and invoke the actual compiled production builder."""
     state.clear()
     state.update(title="GeoHopper:Demo", materials=[], regions=[])
     state.update(options)
     observed.clear()
-    completed = subprocess.run([str(PROBE), str(port), folder, save_mode, filename],
+    completed = subprocess.run([str(PROBE), str(port), folder, save_mode, filename, scenario],
                                input=(PASSWORD + "\n").encode(), capture_output=True, timeout=20)
     return json.loads(completed.stdout.decode("utf-8-sig"))
 
@@ -121,6 +122,24 @@ if __name__ == "__main__":
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         with tempfile.TemporaryDirectory(prefix="GeoHopper-test-") as folder:
+            r = run(server.server_port, folder, scenario="lab")
+            check("Axisymmetric HSsmall geometry-only build succeeds", r["Success"])
+            cmds = [a["commands"][0] for path, a in observed if path == "/commands"]
+            project = next(shlex.split(c) for c in cmds if c.startswith("setproperties Project"))
+            check("Native project configured axisymmetric", project[project.index("ModelType")+1] == "Axisymmetric")
+            material = shlex.split(next(c for c in cmds if c.startswith("soilmat ")))
+            props = dict(zip(material[1::2], material[2::2]))
+            check("Drained HSsmall selected without legacy elastic properties", props["SoilModel"] == "HS small" and props["DrainageType"] == "Drained" and "Eref" not in props and "nu" not in props)
+            expected = {"E50ref": 30e6, "Eoedref": 30e6, "Eurref": 90e6, "nuUr": .2,
+                        "powerm": .5, "pRef": 100000, "G0ref": 100e6, "gamma07": .0001,
+                        "gammaUnsat": 0, "gammaSat": 0, "cRef": 1000, "phi": 30, "psi": 0,
+                        "Rf": .9, "K0nc": .5, "OCR": 1, "POP": 0}
+            check("Every HSsmall physical value transferred in native SI", all(abs(float(props[k])-v) <= max(1e-12, abs(v)*1e-12) for k,v in expected.items()))
+            check("Explicit advanced HSsmall values unlocked", props["UseDefault"] == "False" and props["DilatancyCutOff"] == "False")
+            check("Lab build avoids meshing, phases and standard supports", not any(c.startswith(("mesh ","phase ","setproperties Deformations")) for c in cmds))
+            check("Lab build assigns one material to one region", len(state["materials"]) == len(state["regions"]) == 1)
+            r = run(server.server_port, folder, scenario="lab", fail="soilmat")
+            check("HSsmall rejection stops transfer before polygon creation", not r["Success"] and not state["regions"])
             r = run(server.server_port, folder, title="User project")
             check("Foreign project refused without any write", not r["Success"] and not commands() and all(p != "/environment" for p, _ in observed))
             r = run(server.server_port, folder)

@@ -1,6 +1,21 @@
 # Architecture
 
-## Current implementation: 0.13.1.2
+## Virtual laboratory foundation
+
+MaterialData now carries MaterialKind (LinearElastic/MohrCoulomb/HSsmall). The legacy
+constructor and commands remain compatible. Immutable HsSmallData owns the extra
+stiffness/hardening controls. HSsmall is a normal continuum material for Region and
+preview; MC-specific interface/K0 restrictions remain explicit.
+ModelData normalizes ModelType and fingerprints it. ModelBuilder writes the selected
+native ModelType and reports it in build summaries. WP1 rejects unsupported analysis
+before any HTTP mutation: axisymmetric is continuum geometry/material transfer only,
+and HSsmall staged analysis is not yet enabled even in plane strain.
+This deliberately avoids applying the old plane-strain supports to a lab specimen.
+The Material Quantity core rejects axisymmetric extrusion; no hidden volume conversion
+or change to existing result units is introduced. No new backend/server is added.
+
+
+## Current implementation: 0.14.0.0
 
 Native Grasshopper geometry -> Region + Material -> Model -> Build Model -> Calculate -> PLAXIS Input / Output viewer
 GeoHopper Connection --------------------------------------------^

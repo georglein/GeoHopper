@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.14.0.0 - Virtual laboratory WP1
+
+- Add Material - HSsmall with a shared continuum-material output, SI stiffness/pressure,
+  dimensionless strain, radians, drained behavior and a matching embedded icon.
+- Replace the internal two-model flag with an explicit constitutive family; preserve
+  existing Linear Elastic and Mohr-Coulomb component GUIDs, ports and native commands.
+- Append Model type to Model (index 9): Plane strain default or Axisymmetric. Include
+  model type and all HSsmall fields in definition identity.
+- Limit HSsmall and axisymmetric WP1 to geometry/material transfer. Reject unsupported
+  staged analysis and axisymmetric loads/structures/contacts before native mutation.
+- Reject axisymmetric Material Quantity; Region.Area remains meridional section area.
+- Add validation and encrypted build regression tests. Native material-field acceptance
+  remains subject to the joint Grasshopper/PLAXIS test; no user model was modified.
+
+
 ## Unreleased documentation maintenance
 
 - Align current version, component count, architecture and validation summaries with

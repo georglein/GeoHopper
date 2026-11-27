@@ -1,11 +1,23 @@
 # Validation scope
 
-Current baseline: **0.13.1.2**, 24 embedded component icons. The last full build
-passed **455 assertions** (2026-11-02); this documentation update does not rerun or
-claim a new FEM test. Subsequent version sections are historical records: their
+## Virtual laboratory WP1 (0.14.0.0)
+
+The WP1 full build passed **489 automated assertions** and verified 25 embedded icons.
+Adds headless validation for the HSsmall parameter domain, radians/SI, material/model
+identity, axisymmetric radii/margin and unsupported analysis/quantity rejection.
+Encrypted build tests check native ModelType, every exposed HSsmall numeric value,
+explicit advanced settings, one material assignment and no accidental analysis commands.
+HSsmall rejection must stop before polygon creation. Existing suites remain regressions
+for Plane strain, MC/elastic materials, analysis, results and Output ownership.
+Native HSsmall property acceptance is not proven by protocol doubles; the maintainer
+must verify the transferred values using docs/VIRTUAL-LAB-WP1-TEST.md.
+
+
+Previous baseline: **0.13.1.2**, 24 embedded component icons. The last full build
+passed **455 assertions** (2026-11-02). Subsequent version sections are historical records: their
 counts and pending statuses apply at the time, unless superseded below.
 
-The last full release build passed 455 automated assertions covering geometry/material validation,
+The current full build passed 489 automated assertions covering geometry/material validation,
 analysis phases, encrypted Input/Output protocol handling, sampled results and numerical
 metrics. Icon dimensions and embedded resource presence are also checked during build.
 

@@ -84,6 +84,49 @@ internal static class ModelProbe
         Reject("Nonlocal server rejected",()=>new ConnectionData("example.com",10000,"abcd"));
     }
 
+    /// <summary>Creates a reproducible synthetic HSsmall material without any native model side effects.</summary>
+    private static MaterialData LabMaterial(double g0=100e6,double gamma=1e-4)
+    { return new MaterialData("LabSoil",new HsSmallData(30e6,30e6,90e6,.2,.5,100000,g0,gamma,.9,1),0,0,1000,Math.PI/6,0,-1); }
+
+    /// <summary>Checks small-strain physics bounds, identity and geometry-only axisymmetric guards.</summary>
+    private static void LaboratoryTests()
+    {
+        var hs=LabMaterial();
+        var specimen=new RegionData("Specimen",Box(0,0,.025,.1),hs);
+        var axis=new ModelData("Lab",new[]{specimen},0,modelType:"Axisymmetric");
+        Check("HSsmall is distinct from MC for interface/K0 restrictions",hs.Kind==MaterialKind.HSsmall && !hs.MohrCoulomb);
+        Check("HSsmall produces a valid ordinary Region",specimen.Material==hs && Math.Abs(specimen.Area-.0025)<1e-12);
+        Check("Axisymmetric radius and height retained",axis.MinX==0 && axis.MaxX==.025 && axis.MaxY==.1 && axis.Analysis==null);
+        Check("Legacy model type defaults to plane strain",new ModelData("Lab",new[]{specimen},0).ModelType=="Plane strain");
+        Check("Model type changes fingerprint",axis.Fingerprint!=new ModelData("Lab",new[]{specimen},0).Fingerprint);
+        Check("Case normalized model type",axis.Fingerprint==new ModelData("Lab",new[]{specimen},0,modelType:" axisymmetric ").Fingerprint);
+        Check("G0 changes material and model fingerprint",axis.Fingerprint!=new ModelData("Lab",new[]{new RegionData("Specimen",specimen.Points,LabMaterial(120e6))},0,modelType:"Axisymmetric").Fingerprint);
+        Check("gamma07 changes material identity",hs.Signature()!=LabMaterial(100e6,2e-4).Signature());
+        Reject("Invalid model type rejected",()=>new ModelData("Lab",new[]{specimen},0,modelType:"3D"));
+        Reject("Negative radius rejected",()=>new ModelData("Lab",new[]{new RegionData("R",Box(-.001,0,.025,.1),hs)},0,modelType:"Axisymmetric"));
+        Reject("Margin crossing symmetry axis rejected",()=>new ModelData("Lab",new[]{specimen},.001,modelType:"Axisymmetric"));
+        Reject("Axisymmetric quantities cannot silently use extrusion",()=>ResultMetrics.MaterialArea(axis,"LabSoil"));
+        Reject("Axisymmetric mesh cannot trigger old support scheme",()=>new ModelData("Lab",new[]{specimen},0,mesh:new MeshData(.1,null,0),modelType:"Axisymmetric"));
+        Reject("HSsmall analysis deferred in plane strain too",()=>new ModelData("Lab",new[]{specimen},0,mesh:new MeshData(.1,null,0)));
+        Reject("G0 below unloading shear modulus rejected",()=>LabMaterial(10e6));
+        Reject("G0 above supported stiffness ratio rejected",()=>LabMaterial(400e6));
+        Reject("Zero gamma07 rejected",()=>LabMaterial(100e6,0));
+        Reject("Nonfinite gamma07 rejected",()=>LabMaterial(100e6,Double.NaN));
+        Reject("Nonfinite G0 rejected",()=>LabMaterial(Double.PositiveInfinity));
+        Reject("Zero reference pressure rejected",()=>new HsSmallData(30e6,30e6,90e6,.2,.5,0,100e6,1e-4,.9,1));
+        Reject("Unloading stiffness below E50 rejected",()=>new HsSmallData(100e6,30e6,90e6,.2,.5,100000,100e6,1e-4,.9,1));
+        Reject("Invalid Rf rejected",()=>new HsSmallData(30e6,30e6,90e6,.2,.5,100000,100e6,1e-4,1,1));
+        Reject("OCR below one rejected",()=>new HsSmallData(30e6,30e6,90e6,.2,.5,100000,100e6,1e-4,.9,.5));
+        Reject("HSsmall null definition rejected",()=>new MaterialData("M",(HsSmallData)null,0,0,1000,Math.PI/6,0,0));
+        Reject("HSsmall angles are radians",()=>new MaterialData("M",hs.SmallStrain,0,0,1000,30,0,0));
+        var previous=Thread.CurrentThread.CurrentCulture;
+        try
+        {
+            Thread.CurrentThread.CurrentCulture=CultureInfo.GetCultureInfo("de-AT");
+            Check("HSsmall wire values remain culture invariant",hs.Command().Contains("0.0001") && !hs.Command().Contains("0,0001"));
+        } finally { Thread.CurrentThread.CurrentCulture=previous; }
+    }
+
     /// <summary>Checks immediate automatic execution and the preserved manual button contract.</summary>
     private static void TriggerTests()
     {
@@ -174,13 +217,15 @@ internal static class ModelProbe
     /// <summary>Runs local assertions with no arguments or transfers a fixed model to a test server.</summary>
     public static int Main(string[] args)
     {
-        if(args.Length==0) { CoreTests(); TriggerTests(); SynchronousTests(); PortTests(); return 0; }
+        if(args.Length==0) { CoreTests(); LaboratoryTests(); TriggerTests(); SynchronousTests(); PortTests(); return 0; }
         Console.InputEncoding=new System.Text.UTF8Encoding(false);
         string password=Console.ReadLine();
         var model=new ModelData("Demo",new[]{
             new RegionData("Wall",Box(0,0,2,4),Concrete()),
             new RegionData("Ground",Box(2,0,4,4),new MaterialData("Soil",true,20e6,.3,18000,20000,5000,Math.PI/6,0,0))
         },0);
+        if(args.Length>4 && args[4]=="lab")
+            model=new ModelData("Demo",new[]{new RegionData("Specimen",Box(0,0,.025,.1),LabMaterial())},0,modelType:"Axisymmetric");
         var result=ModelBuilder.BuildAsync(model,new ConnectionData("127.0.0.1",Int32.Parse(args[0]),password),args[1],message=>{},args.Length>2?args[2]:"New file",args.Length>3?args[3]:"").GetAwaiter().GetResult();
         Console.WriteLine(new JavaScriptSerializer().Serialize(new{
             result.Success,result.Error,result.ProjectFile,result.BackupFile,result.Summary

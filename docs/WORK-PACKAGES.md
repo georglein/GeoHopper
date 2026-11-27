@@ -1,6 +1,20 @@
 # Excavation demo work packages
 
-## Current status (0.13.1.2)
+## Virtual laboratory WP1 (0.14.0.0)
+
+Checkpoint: 5e7d4d2. Branch: codex/virtual-lab-wp1.
+Implements HSsmall material transfer and appended Model type selection, with 25 icons.
+The full build passed 489 automated assertions; no native user model was changed.
+Published 0.14.0.0 to dist through publish.ps1 with Rhino closed. Previous deployment
+backup: artifacts/backups/20261127-171738-699. Native joint acceptance remains pending.
+Axisymmetric and HSsmall remain geometry/material-only; ordinary plane-strain workflows
+retain their defaults. New model/material inputs participate in change detection.
+Native acceptance is pending: follow VIRTUAL-LAB-WP1-TEST.md. No reference curves or
+optimization results have been produced. WP2 adds general boundaries/displacements and
+confinement, WP3 adds history results, WP4 adds GH sensitivity/inverse identification.
+
+
+## Previous baseline (0.13.1.2)
 
 24 components; latest full build passed 455 automated assertions. The excavation demo
 was reported working after 0.8.0.1; Manual/Automatic chaining was exercised jointly.
