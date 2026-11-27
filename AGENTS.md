@@ -17,6 +17,15 @@
 - Example files are withheld for now. Keep placeholder folders only until the maintainer explicitly approves an example.
 - Source and project graphics use MIT; retain third-party notices and never redistribute vendor libraries.
 
+## Documentation is part of implementation
+
+- Automatically update the relevant English documentation in the same work package whenever components are added, removed or changed, or their ports, units, defaults, behavior or workflow change. Do not wait for a separate documentation request.
+- Update docs/COMPONENTS.md and CHANGELOG.md; reconcile README.md and PROJECT-CONTEXT.txt, including component counts and the current version when affected.
+- Update docs/ARCHITECTURE.md, docs/UNITS.md, installation/development instructions and relevant test guides when the change affects them. Record actual validation outcomes in tests/VALIDATION.md and work-package status in docs/WORK-PACKAGES.md as appropriate.
+- Replace obsolete current-state statements rather than appending contradictory updates. Clearly mark superseded test instructions as historical and link to their replacements.
+- Before reporting completion, check documentation against the final implementation and verify changed local links. Do not present pending tests as passed. Mention any remaining documentation gaps explicitly.
+- Documentation maintenance does not authorize an automatic GitHub push or release; those remain separate actions.
+
 ## Work-package checkpoints
 
 - Before starting each new work package, inspect Git status and the relevant diff. Commit pending project changes as a checkpoint before making new implementation changes; the maintainer has authorized these local checkpoint commits without asking again.
