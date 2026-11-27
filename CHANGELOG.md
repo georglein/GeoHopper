@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased documentation maintenance
+
+- Align current version, component count, architecture and validation summaries with
+  0.13.1.2. Mark superseded asynchronous Automatic test guides as historical.
+- Document the existing GitHub update workflow and distinguish source publication from
+  local installation. No code, component contracts or installed binaries changed.
+
 ## 0.13.1.2 - Release ownership after acknowledged Output close
 
 - After a verified project has been closed successfully, allow Output to expose a

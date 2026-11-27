@@ -1,5 +1,10 @@
 # Optimization WP1: automatic Build acceptance
 
+> Historical test guide for the version stated below. Its asynchronous Automatic,
+> debounce and queued-input expectations are obsolete from 0.12.0.0 onward.
+> For 0.13.1.2 use [SYNCHRONOUS-AUTOMATIC-TEST.md](SYNCHRONOUS-AUTOMATIC-TEST.md)
+> together with [OUTPUT-SESSION-TEST.md](OUTPUT-SESSION-TEST.md).
+
 Use the existing gravity-wall GH demo with a dedicated marked PLAXIS Input project.
 Version 0.10.0.0 adds no components and does not automate Calculate or result readers yet.
 

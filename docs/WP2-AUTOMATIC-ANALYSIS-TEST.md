@@ -1,5 +1,10 @@
 # Optimization WP2: automatic calculation and results
 
+> Historical test guide for the version stated below. Its asynchronous Automatic,
+> debounce and queued-input expectations are obsolete from 0.12.0.0 onward.
+> For 0.13.1.2 use [SYNCHRONOUS-AUTOMATIC-TEST.md](SYNCHRONOUS-AUTOMATIC-TEST.md)
+> together with [OUTPUT-SESSION-TEST.md](OUTPUT-SESSION-TEST.md).
+
 Version 0.11.0.0. No new components; 23 existing icons remain unchanged.
 Use the existing dedicated gravity-wall project. Keep private examples outside Git.
 

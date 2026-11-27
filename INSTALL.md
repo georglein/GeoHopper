@@ -28,10 +28,12 @@ only their checkout's dist folder instead; see docs/DEVELOPMENT.md.
 
 Open PLAXIS Input and enable its remote scripting server. Supply its local port and
 password to GeoHopper Connection. Use localhost and keep encryption enabled.
-Connection is read-only. Build Model performs model changes only on an explicit trigger
-and requires the deliberate project title GeoHopper:<model ID>.
+Connection is read-only. Build Model requires the deliberate project title
+GeoHopper:<model ID>. Manual starts on a button edge; Automatic starts on entry to that
+mode and on relevant input changes. Automatic can therefore modify the managed model
+without another button press.
 
-For results, Read Results discovers the Output port from Input. No separate Python
+For results, Calculate and the result readers acquire a shared Output session through Input. No separate Python
 script or manually configured Output connection is required by the plugin.
 
 ## Credentials and updates

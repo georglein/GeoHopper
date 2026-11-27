@@ -1,18 +1,23 @@
 # Preparing a public release
 
-This checkout is a standalone source repository. The initial public history starts from
-this curated snapshot; earlier private development history is not imported.
-No GitHub remote or public repository is configured by the local preparation process.
+This checkout is the development repository for
+[georglein/GeoHopper](https://github.com/georglein/GeoHopper).
+GitHub source publication, a downloadable release and local plugin installation are
+separate operations. A local commit or publish.ps1 does not upload anything to GitHub.
 
-## Before the first upload
+## Updating the public source
 
-- Review the MIT copyright attribution and third-party notices.
-- Run build.ps1 and inspect the tested version and component changes.
-- Ensure git status contains no private models, credentials or local build outputs.
-- Keep examples/grasshopper and examples/plaxis as placeholders until examples are reviewed.
-- Choose the GitHub account/organization and repository name GeoHopper.
-- Create an empty GitHub repository without generated README/license commits, add its
-  remote URL, and push main only when publication is explicitly intended.
+1. Inspect Git status and the branch diff. Include matching English documentation.
+2. Run build.ps1 for code changes; documentation-only changes need link/consistency checks.
+3. Commit only reviewed source, scripts, icons, tests and documentation. Keep private
+   models, credentials, binaries and calculation outputs excluded.
+4. Fetch the remote and compare the development branch with origin/main.
+5. When authorized, push the development branch and prepare a pull request to main.
+6. Review and merge deliberately. GitHub's default README reflects main, not an unmerged
+   development branch. A source merge does not install the plugin on the developer PC.
+
+Keep examples/grasshopper and examples/plaxis as placeholders until reviewed examples
+are explicitly approved. Existing MIT attribution and third-party notices must remain.
 
 ## Release package
 

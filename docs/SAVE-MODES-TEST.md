@@ -1,6 +1,7 @@
 # Build Model save modes: interactive acceptance
 
-Version: 0.9.0.0. Use a dedicated demo and test output folder.
+Current target: 0.13.1.2; save modes were introduced in 0.9.0.0.
+Set Build Model to Manual for these button-driven checks. Use a dedicated demo and test output folder.
 No native project was modified by the automated tests.
 
 1. Start Rhino and open the existing GH demo. Start the PLAXIS Input server as usual.

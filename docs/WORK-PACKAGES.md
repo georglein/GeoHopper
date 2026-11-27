@@ -1,5 +1,19 @@
 # Excavation demo work packages
 
+## Current status (0.13.1.2)
+
+24 components; latest full build passed 455 automated assertions. The excavation demo
+was reported working after 0.8.0.1; Manual/Automatic chaining was exercised jointly.
+Point loads/previews and shared Output lifecycle are implemented. Groundwater and SSR
+are not implemented. Engineering validation and sustained native resource checks remain
+separate from workflow confirmation.
+
+The entries below are **historical records at each version**. Their test counts, pending
+checks, branches and installation paths are not the current release instructions.
+Use [README](../README.md), [component catalogue](COMPONENTS.md) and
+[validation scope](../tests/VALIDATION.md) for current behavior and test status.
+The 0.10/0.11 debounce/background Automatic design was replaced in 0.12.
+
 The goal is a dry excavation with two plate walls, one horizontal strut, staged removal
 of soil, and structural results returned to Grasshopper. Components remain generic.
 The demo is built interactively with the maintainer; no GH/PLAXIS examples are published.

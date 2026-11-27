@@ -1,7 +1,14 @@
 # WP4 - Structural results acceptance
 
+
+Current regression target: **0.13.1.2**. Use Manual mode for the button-driven steps
+below. Original WP version numbers describe when features were introduced, not the
+version to install now. The maintainer reported the excavation workflow working after
+0.8.0.1; these steps remain useful regression checks, not an engineering certification.
+See [current components](COMPONENTS.md) and [validation scope](../tests/VALIDATION.md).
+
 Use a private copy of the successful WP3 excavation. No geometry or phase changes are
-required. Reopen Rhino after installing 0.8.0.0. Build and Calculate again so the new
+required. Reopen Rhino after installing the current tested plugin. Build and Calculate again so the new
 session has a valid calculated-model receipt. Keep units in metres and the Input server
 running. Do not edit PLAXIS during a read.
 

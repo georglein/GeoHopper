@@ -1,5 +1,9 @@
 # Development workflow
 
+Documentation-only changes do not require a plugin version increment, rebuild or
+installation. Verify links and consistency, commit locally, and push only when authorized.
+For implementation changes, run the required build/tests and the guarded publication flow.
+
 ## One source tree and one loaded release
 
 Work in this repository's src folder and the accompanying scripts, tests and documentation.
@@ -96,7 +100,11 @@ user-facing release and add a CHANGELOG entry. Do not change GUIDs to rename a c
 - Describe units, valid ranges, failure behavior and side effects for each new component.
 - Explain non-obvious protocol and numerical decisions, not every assignment.
 - Distinguish implemented functionality from planned contracts.
-- Keep architecture, component catalogue, units and examples synchronized with changes.
+- Keep README, PROJECT-CONTEXT.txt, architecture, component catalogue, units and test guides
+  synchronized with changes. Update current summaries instead of appending conflicting states.
+- Label superseded behavior and test instructions as historical and link their replacements.
+- Record only confirmed validation outcomes; documentation maintenance is not a new native test.
+- Keep example placeholders until publication of reviewed examples is explicitly approved.
 
 ## Compatibility and data
 
@@ -108,8 +116,8 @@ as a permanent model identity.
 
 Saved GH definitions can contain panel values. Strip passwords before committing examples.
 Use the user's live PLAXIS project only for explicitly scoped operations. Connection tests
-are read-only; model construction requires the explicit Build action and a deliberately
-marked dedicated PLAXIS project. See docs/COMPONENTS.md for the save-mode contract.
+are read-only; model construction requires a Manual Build trigger or Automatic evaluation
+and a deliberately marked dedicated PLAXIS project. See docs/COMPONENTS.md for the save-mode contract.
 
 ## Later project tooling
 

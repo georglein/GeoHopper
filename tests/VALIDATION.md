@@ -1,6 +1,11 @@
 # Validation scope
 
-The release build runs 351 automated assertions covering geometry/material validation,
+Current baseline: **0.13.1.2**, 24 embedded component icons. The last full build
+passed **455 assertions** (2026-11-02); this documentation update does not rerun or
+claim a new FEM test. Subsequent version sections are historical records: their
+counts and pending statuses apply at the time, unless superseded below.
+
+The last full release build passed 455 automated assertions covering geometry/material validation,
 analysis phases, encrypted Input/Output protocol handling, sampled results and numerical
 metrics. Icon dimensions and embedded resource presence are also checked during build.
 
@@ -11,7 +16,9 @@ They do not run the PLAXIS FE engine or validate a physical engineering design.
 Live development checks have exercised geometry/material transfer, contact/load creation,
 meshing and phase calculation in PLAXIS 2D 2025.1. Production C# Output metadata and
 sampled displacement reads have also been checked against a solved development model.
-The complete new Grasshopper results workflow still requires interactive acceptance.
+The maintainer subsequently reported the excavation/results demo working after 0.8.0.1
+and the Automatic chain working. Detailed numerical comparisons and long-run resource
+acceptance are not documented as complete.
 
 No private GH/PLAXIS files or numeric results from the development demo are distributed.
 Users must independently check their model assumptions, units, contact sides, phase

@@ -1,14 +1,15 @@
 # Synchronous Automatic: native acceptance
 
-Version 0.12.0.0. Same five action components, Mode inputs and wiring as before.
+Current target: 0.13.1.2. Synchronous Automatic was introduced in 0.12.0.0.
+Same five action components, Mode inputs and wiring as before.
 Automatic now blocks until its step finishes; Manual keeps the background button workflow.
 No automatic debounce or latest-input queue remains. Rhino may not respond during a step.
 
 1. Stop Octopus. Finish any active PLAXIS/Manual job before opening the updated demo.
 2. Keep the existing dedicated project marker, connection and result points. Use Replace
    file with a dedicated test filename. Keep the two objective panels: absolute wall-head
-   Ux and concrete quantity. Set Open Output false to avoid an extra viewer-opening command;
-   result readers still open the required Output phase internally.
+   Ux and concrete quantity. Set Open Output false to defer opening until results are requested;
+   Calculate and all readers share a verified Output session per calculation.
 3. Confirm Manual Build -> Calculate -> Read works as before. Record parameter/target values.
 4. Switch the connected Build, Calculate and readers together to Automatic. Do not click
    buttons. The GH evaluation should finish only after the complete chain. Compare its

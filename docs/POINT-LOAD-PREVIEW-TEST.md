@@ -1,4 +1,4 @@
-# Point loads and schematic load previews (0.13.0.0)
+# Point loads and schematic load previews (current target: 0.13.1.2)
 
 ## Scope
 
@@ -31,7 +31,7 @@ fingerprint or PLAXIS calculations. Use the Grasshopper component Preview toggle
 
 ## Joint Grasshopper test
 
-1. Open the existing working demo after installing 0.13.0.0. Set the execution chain to
+1. Open the existing working demo after installing the current tested plugin. Set the execution chain to
    Manual before editing. Existing Line Load components should show seven golden arrows
    and a connecting rail. Arrow tips lie on the line. No labels or magnitude scaling appear.
 2. Add GeoHopper > Loads > Point Load. Connect an XY point on the concrete wall top or

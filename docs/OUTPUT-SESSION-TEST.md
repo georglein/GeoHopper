@@ -1,4 +1,4 @@
-# Shared Output lifecycle: joint acceptance (0.13.1.0)
+# Shared Output lifecycle: joint acceptance (0.13.1.2)
 
 ## Preparation
 

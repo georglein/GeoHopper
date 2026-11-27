@@ -1,6 +1,6 @@
 # Architecture
 
-## Implemented through 0.4.0.0
+## Current implementation: 0.13.1.2
 
 Native Grasshopper geometry -> Region + Material -> Model -> Build Model -> Calculate -> PLAXIS Input / Output viewer
 GeoHopper Connection --------------------------------------------^
@@ -15,16 +15,16 @@ HTTP request/response bodies still use JSON as the protocol format.
 - DefinitionComponents: material editors, Rhino-unit conversion, filled preview and assembly.
 - ModelData: immutable, Rhino-independent material, region and model snapshots in SI units.
 - Geometry2D: polygon validation, triangulation and positive-area overlap detection.
-- BuildComponent: explicit button, progress, input fingerprints and UI scheduling.
+- BuildComponent: Manual button/background and synchronous Automatic execution, progress and input fingerprints.
 - ModelBuilder: project ownership check, save policy, reset, command sequencing and saved run paths.
 - PlaxisClient: encrypted transport and the public read-only connection probe.
 - AnalysisData: immutable contacts, line forces, phase snapshots and mesh controls.
 - AnalysisComponents: data editors and straight-curve conversion.
 - AnalysisRunner: contact/load/mesh/phase preparation and guarded phase-by-phase solving.
-- CalculateComponent: explicit solve button, progress and result-code status.
+- CalculateComponent: Manual/Automatic solve execution, progress and result-code status.
 - ResultsData: immutable measurement requests/samples, provenance and pure derived metrics.
 - ResultsReader: verified Input-to-Output handoff, scalar decoding and all-or-nothing reads.
-- ResultsComponents: measurement editors, asynchronous reader, chord rotation and quantities.
+- ResultsComponents: measurement editors, Manual/Automatic reader, chord rotation and quantities.
 - VersionInfo: assembly and UI version metadata.
 
 A gravity wall uses ordinary regions and materials. No wall-specific creation command or
@@ -33,10 +33,11 @@ model class exists. This foundation can also describe other 2D continuum models.
 ## Transfer lifecycle
 
 1. Validate definitions locally without contacting PLAXIS.
-2. Capture an immutable model/connection/folder/save-policy snapshot on a rising Build edge.
+2. Capture an immutable model/connection/folder/save-policy snapshot on a Manual rising edge or changed Automatic input identity.
 3. Acquire the atomic PortJobs reservation for that local port.
 4. Read Project.Title and require the deliberate GeoHopper:<model ID> marker.
-5. Resolve a unique New file path or fixed Replace file path, then create a fresh project.
+5. Resolve a unique New file path or fixed Replace file path, release the managed Output
+   project, then create a fresh project.
    Do not pre-save the old in-memory model or create model backups.
 6. Configure m/N/s, plane strain and 15-Noded elements explicitly.
 7. Initialize contour bounds, create materials and non-overlapping polygons.
@@ -46,12 +47,12 @@ model class exists. This foundation can also describe other 2D continuum models.
 10. Report success only after all commands succeed; issue a transient receipt for analysis
     models and release the port lock.
 11. Calculate reacquires the same lock, verifies latest receipt, endpoint, title and filename,
-    solves phases parent-first and requires CalculationResult=1 for each before proceeding.
+    releases the managed Output project, solves phases parent-first and requires CalculationResult=1 for each before proceeding.
 12. Save results and optionally open the final phase in Output. A failed phase stops descendants.
 13. Issue a calculated-model receipt only after successful save. A new solve attempt
     invalidates the previous solve receipt; a new build invalidates both through its run ID.
-14. Read Results validates receipt, Input file/title and phase result code, calls view,
-    then connects to its returned Output port using the same local credentials.
+14. Read Results validates receipt, Input file/title and phase result code, acquires the
+    shared verified Output session (calling view only when needed), and uses its port.
 15. Verify Output file/title/length unit and resolve the phase by its semantic name.
     Output phase GUIDs are independent; Identification text may include a name suffix.
 16. Read Ux/Uy at validated interior points with getsingleresult and smoothing=False.
@@ -85,7 +86,8 @@ upstream receipts cannot produce numerical results. This does not itself guarant
 Octopus stops its entire search on failed objectives; that behavior requires native testing.
 Existing Mode labels, port indexes and GUIDs remain unchanged. Manual stays the default.
 The new synchronous path addresses the installed Octopus evaluator's ComputeData ->
-VolatileData sequence; native Octopus acceptance remains pending.
+VolatileData sequence. The maintainer reported synchronous evaluation working; automated
+tests alone do not validate an external optimizer or candidate/objective association.
 
 Custom GH data are transient and regenerated from upstream components when a document
 solves. They are not a file persistence format. Password panels still belong to the saved
@@ -197,7 +199,7 @@ list/count/sublist protocol, and reads aligned getresults node arrays per part.
 It never assumes Input and Output GUIDs are equal or guesses a cut-element suffix.
 Coordinates must lie on the original source segment. Arrays are finite, nonempty,
 equal-length and bounded. All rows are committed only after final project verification.
-StructuralResultsComponents provides two asynchronous readers and a pure preview.
+StructuralResultsComponents provides two Manual/Automatic readers and a pure preview.
 
 The supported result identifiers are Plate.X/Y/Ux/Uy/Nx2D/Q2D/M2D and
 NodeToNodeAnchor.X/Y/N. Modern anchor N is force per anchor, not the legacy per-width
@@ -226,7 +228,7 @@ LoadGlyphs is Rhino-independent schematic geometry. LoadPreviewComponent convert
 Rhino units and accumulates all data iterations, clears on each solve, and respects standard
 preview/selection controls. Display size is not part of LoadData or model fingerprints.
 
-## Shared Output lifecycle (0.13.1.0)
+## Shared Output lifecycle (current behavior: 0.13.1.2)
 
 OutputSession.cs owns process-local project records under the existing Input-port lock.
 Records contain the calculation receipt, Output port and verified GeneralInfo GUID. All
@@ -238,8 +240,11 @@ post-read provenance checks. Different phases use explicit phase handles, not GU
 Release occurs after validating the Input target and before new-project creation or
 recalculation. Native /environment {name:close,filename:""} is the vendor Server.close
 operation, closing the project, not the global Output.close command. Confirmation requires
-no loaded GeneralInfo, an empty filename or an explicitly refused connection. A still-loaded
-project, changed identity, authentication/protocol failure or timeout blocks replacement.
+no loaded GeneralInfo, an empty filename, native HTTP 404 No active project on its
+lookup, or an explicitly refused connection. After an acknowledged close, a different
+active identity also releases the old session without closing the newly exposed project.
+The same still-loaded project, authentication/protocol failure or timeout blocks replacement.
+Identity changes before closing or reading remain errors.
 No process scanning/killing or broad window closure occurs. Only the endpoint acquired by
 GeoHopper is eligible for cleanup. A pre-existing window reused by native view is treated as
 the managed project if its identity matches; other endpoints are never enumerated/closed.

@@ -1,5 +1,12 @@
 # Excavation WP3 - Strut installation and deeper excavation
 
+
+Current regression target: **0.13.1.2**. Use Manual mode for the button-driven steps
+below. Original WP version numbers describe when features were introduced, not the
+version to install now. The maintainer reported the excavation workflow working after
+0.8.0.1; these steps remain useful regression checks, not an engineering certification.
+See [current components](COMPONENTS.md) and [validation scope](../tests/VALIDATION.md).
+
 Use a private copy of the WP2 Grasshopper model and GeoHopper 0.7.0.0. Confirm the WP2
 one-metre excavation calculates successfully before proceeding. WP2 live calculation
 has not yet been explicitly confirmed. Do not interpret automated tests as convergence.

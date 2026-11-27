@@ -66,7 +66,8 @@ The equivalent kN/m display, if manually selected later, is E=30000000 kPa and
 gamma=24 kN/m3. A display-unit change is not a change in material stiffness.
 The user confirmed the WP1 geometry/material checks after correcting Rhino units and
 recomputing GH. The user subsequently accepted WP2 Build/Calculate. WP3 point readings
-were verified via C# against the existing Output model; GH wiring acceptance remains pending.
+were verified via C# against the existing Output model. Later joint tests confirmed the
+results workflow; detailed numerical and mesh-sensitivity validation remain separate.
 
 ## Plate section inputs (0.5.0.0)
 

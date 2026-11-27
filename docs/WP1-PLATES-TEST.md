@@ -1,5 +1,12 @@
 # Excavation WP1 - Interactive acceptance
 
+
+Current regression target: **0.13.1.2**. Use Manual mode for the button-driven steps
+below. Original WP version numbers describe when features were introduced, not the
+version to install now. The maintainer reported the excavation workflow working after
+0.8.0.1; these steps remain useful regression checks, not an engineering certification.
+See [current components](COMPONENTS.md) and [validation scope](../tests/VALIDATION.md).
+
 This package validates plate geometry, material assignment and phase activation. It does
 not yet model excavation, plate interfaces, struts or structural result extraction.
 Use a new private GH document; keep the existing wall demo as a regression example.

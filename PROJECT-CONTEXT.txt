@@ -1,60 +1,52 @@
-GeoHopper - Project overview
+GeoHopper - Current project context
 
-Vision: a general Grasshopper plugin for parametric geotechnical modelling and PLAXIS
-analysis. Grasshopper defines the model; PLAXIS solves it; results return to Grasshopper.
-Long-term work includes optimization of deformation and material use.
+Current implementation: 0.13.1.2, 24 Grasshopper components with embedded icons.
+Working repository: C:\Dev\GeoHopper. The former OneDrive source is an archive.
+Language: English code, comments, UI and documentation. Physical inputs/outputs: SI.
 
-Implementation: direct C# encrypted local API; no Python backend or exchange-file workflow.
-Build, Calculate and Read Results are explicit actions. All documentation and UI are
-English. Physical values use SI units. Stable component IDs preserve GH compatibility.
+Purpose: a general Rhino 7 / Grasshopper plugin for parametric geotechnical modelling
+and PLAXIS 2D analysis. Regions, materials, plates, anchors, contacts, loads and phases
+are generic; retaining-wall and excavation demos are private interactive examples.
+The direct encrypted C# API needs no Python backend or JSON exchange files at runtime.
+Tested development environment: Rhino 7 and PLAXIS 2D 2025.1 on Windows.
 
-Current development version: 0.12.0.0, with 23 components and embedded icons.
-Excavation WP1 was accepted by the maintainer. WP2 adds plate contacts, refinement and K0; WP3 adds elastic node-to-node anchors; see docs/WORK-PACKAGES.md for status and next steps.
-Existing wall build/calculation and C# Output access have been exercised previously;
-the maintainer confirmed the WP3 workflow succeeds after the 0.7.0.2 anchor correction.
+Workflow: definitions -> Model -> Build Model -> Calculate -> result readers.
+Manual actions are button-driven background jobs. Automatic actions finish synchronously
+inside the current GH evaluation, including when entering Automatic. No debounce or
+latest-input queue remains. Rhino can be unresponsive while an Automatic step executes.
+Build/Calculate/readers share port reservations and reject stale receipts.
 
-Components and their purposes are listed in README.md and detailed in docs/COMPONENTS.md.
-Examples are intentionally withheld; examples/ contains placeholders only.
+Build creates a fresh managed model. New file adds a UTC timestamp/random suffix;
+Replace file overwrites the fixed selected target. Neither creates a model backup.
+Point and line loads share Model.Loads and Phase.Active loads; both preview schematic
+arrows. Outputs include point displacement, chord rotation, material quantities,
+plate displacement/forces and anchor forces. Geometry converts Rhino document units.
 
-Development: this repository root is the working project. Build/test into artifacts;
-publish to dist only while Rhino is closed. Load one GeoHopper copy in Grasshopper.
-Keep private GH/PLAXIS projects and credentials outside the repository.
+Calculate and result readers share a verified Output session per calculation.
+Open Output true opens after calculation; false defers opening until a reader needs it.
+Before the next build or calculation, the managed Output project is closed. A native
+404 No active project on GeneralInfo lookup means closed. After an acknowledged close,
+a newly exposed different project is left untouched and the old session is discarded.
+Unexpected identity changes before closing or reading still fail. No process is killed.
+Lifecycle diagnostics go to GeoHopper-output.log beside the generated model.
 
-Next: jointly test WP4 Plate Results, Anchor Results and Plate Deformation Preview
-against the existing calculated excavation. Source publication does not imply that
-engineering assumptions or analysis results have been independently validated.
+Validation: last full build of 0.13.1.2 passed 455 automated assertions. These use
+protocol doubles and do not certify FEM results. The maintainer reported the excavation
+workflow working after the 0.8.0.1 correction and the Automatic chain working in joint
+tests. Numerical validation and long-run resource stability are not established by this.
+See tests/VALIDATION.md for current scope and historical test records.
 
-Build Model save modes: New file uses a UTC timestamp and random suffix; Replace file
-uses a fixed base filename. Neither creates automatic model backups. Two inputs were
-appended; the legacy Backup file output remains empty. Native save-mode acceptance pending.
+Current limitations: dry small-deformation plane strain; no groundwater/consolidation
+controls, SSR safety-phase workflow or built-in optimization engine. Sampled results
+are not whole-model extrema. Further features require separate work packages.
 
-Automatic changed in 0.12.0.0: Build/Calculate/all readers now complete synchronously
-inside the current GH evaluation. Manual remains asynchronous and button-driven. No third
-mode, no new components, no debounce or automatic queue. Finish Manual jobs first.
-Rhino can be unresponsive during evaluation. Native Octopus acceptance is pending.
+Development: build.ps1 tests into artifacts/staging; publish.ps1 installs to dist only
+with Rhino closed. dist is the sole development plugin search folder. Source changes,
+documentation, local installation and GitHub publication are separate steps.
+The public repository is https://github.com/georglein/GeoHopper. Push/merge deliberately;
+local commits do not update GitHub. Keep private models and credentials outside Git.
+Examples remain placeholders. Preserve component GUIDs and port order.
 
-Point loads / previews (0.13.0.0): Point Load joins existing Model.Loads and Phase.Active
-loads. Region or plate host, global Fx/Fy per out-of-plane metre, zero moment. Line Load
-and Point Load preview schematic arrows directly, no values or magnitude scaling.
-Optional Preview size is display-only. Native test: docs/POINT-LOAD-PREVIEW-TEST.md.
-Output resource diagnostics and mode-switch behavior changes remain deferred.
-
-Output lifecycle (0.13.1.0): shared verified Output project per calculation; native project
-close before Build/recalculation, without terminating processes. Open Output name unchanged.
-Lifecycle log: GeoHopper-output.log beside run files. Native acceptance and resource trend
-remain pending. See docs/OUTPUT-SESSION-TEST.md. Checkpoint 5a2599f, branch
-codex/output-session-lifecycle. Point-load components remain included. SSR is only planned.
-
-
-Output lifecycle correction (0.13.1.1): Output can keep its HTTP server alive with
-no loaded project. The verified native response `404 No active project` on
-GeneralInfo lookup means closed, not a connection failure. Other HTTP errors
-remain failures. Automatic execution still waits synchronously for each operation.
-
-
-Output lifecycle 0.13.1.2: A different active identity after an acknowledged close
-releases the old session without closing the newly exposed project. Identity changes
-before closing or reading still fail. Regression tests cover file, title and GUID
-changes after close, next-variant results and exactly one close. The native log showed
-a successful close followed by changed identity; whether an older project became active
-is inferred, not directly observed. Confirm with a short native optimization run.
+Read README.md and docs/COMPONENTS.md for current behavior, docs/ARCHITECTURE.md for
+implementation, and docs/WORK-PACKAGES.md for the versioned development history.
+Update this overview with each relevant change rather than appending conflicting states.

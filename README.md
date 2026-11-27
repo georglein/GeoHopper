@@ -12,7 +12,8 @@ analysis, and read displacements, structural forces and material quantities back
 parametric workflow. The connection uses the local encrypted scripting API directly:
 no Python backend or JSON exchange files are needed at runtime.
 
-Current development version: **0.13.1.2** (Output close-state correction; long-run native acceptance pending). This is a prototype, not a validated design tool.
+Current development version: **0.13.1.2**, with 24 components. Long-run native resource
+acceptance remains open. This is a prototype, not a validated design tool.
 Rhino and PLAXIS are separate proprietary products and are not included.
 GeoHopper is an independent project, not an official Seequent, Bentley or McNeel product.
 
@@ -74,7 +75,7 @@ See [units and signs](docs/UNITS.md) and the [save-mode test guide](docs/SAVE-MO
 
 The current analysis supports dry, small-deformation plane-strain continuum models,
 standard supports, gravity initialization and plastic construction phases.
-There are no groundwater/consolidation controls, optimizer loop or arbitrary support
+There are no groundwater/consolidation controls, SSR safety-phase workflow, built-in optimizer loop or arbitrary support
 components. Sampled displacement and chord rotation are not whole-model maxima.
 Material volume is a quantity, not a cost estimate.
 

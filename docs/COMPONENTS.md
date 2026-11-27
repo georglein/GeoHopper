@@ -1,5 +1,10 @@
 # Component catalogue
 
+Current catalogue: **0.13.1.2**, 24 components. The version notes below explain
+compatible additions; port tables and the Manual/Automatic section describe current behavior.
+The maintainer reported the excavation demo working after 0.8.0.1. This is workflow
+acceptance, not independent numerical validation. See [validation scope](../tests/VALIDATION.md).
+
 Version 0.13.1.0 preserves every component, GUID and port. Calculate.Open Output keeps
 its name: true opens immediately after calculation; false defers opening until a result
 reader needs it. Calculate and all result readers share one verified Output project per
@@ -21,18 +26,17 @@ ports and GUIDs remain unchanged. See [joint test](POINT-LOAD-PREVIEW-TEST.md).
 
 
 Version 0.8.0.0 adds Plate Results, Anchor Results and Plate Deformation Preview.
-WP3 was accepted after 0.7.0.2; WP4 native acceptance is pending. Existing GUIDs and ports
+WP3 was accepted after 0.7.0.2; the maintainer reported WP4 working after 0.8.0.1. Existing GUIDs and ports
 are unchanged. Follow [WP4-STRUCTURAL-RESULTS-TEST.md](WP4-STRUCTURAL-RESULTS-TEST.md).
 
 Version 0.7.0.0 adds Anchor Material and Node-to-Node Anchor. Model appends optional
 Anchors (input 9); Phase appends optional Active anchors (input 9). Existing port positions
-and GUIDs are preserved. WP2 calculation and WP3 live acceptance remain pending.
+and GUIDs are preserved. The maintainer subsequently accepted the WP2/WP3 workflow.
 See WP3-STRUTS-TEST.md for the joint test sequence.
 
 Version 0.6.0.0 adds Plate Interface and appends optional Phase.Initial method (input 8)
 and Mesh Settings.Refine plates (input 4). Existing defaults, GUIDs and port positions
-are preserved. WP1 plate transfer was accepted by the maintainer; WP2 live acceptance
-is pending. See WP2-EXCAVATION-TEST.md.
+are preserved. The maintainer reported both WP1 and the subsequent WP2 workflow working. See WP2-EXCAVATION-TEST.md.
 
 Version 0.5.0.0 adds Plate Material and Plate. Model appends optional Plates (input 8);
 Phase appends optional Active plates (input 7). All existing GUIDs, ports and outputs

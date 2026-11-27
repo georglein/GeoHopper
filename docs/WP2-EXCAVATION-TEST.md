@@ -1,5 +1,12 @@
 # Excavation WP2 - Joint Grasshopper and PLAXIS acceptance
 
+
+Current regression target: **0.13.1.2**. Use Manual mode for the button-driven steps
+below. Original WP version numbers describe when features were introduced, not the
+version to install now. The maintainer reported the excavation workflow working after
+0.8.0.1; these steps remain useful regression checks, not an engineering certification.
+See [current components](COMPONENTS.md) and [validation scope](../tests/VALIDATION.md).
+
 This extends the accepted WP1 model. Save a private copy first. Version 0.6.0.0 adds
 Plate Interface, Phase.Initial method and Mesh Settings.Refine plates. Inspect the old GH
 wiring after loading; existing GUIDs/ports retain their positions. Tests below are live
