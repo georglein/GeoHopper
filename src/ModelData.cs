@@ -75,9 +75,9 @@ namespace GeoHopper
         internal string Parameters(double phi)
         {
             return " "+String.Join(" ",new[]{
-                Rules.Quote("E50ref"),Rules.N(E50),Rules.Quote("Eoedref"),Rules.N(Eoed),Rules.Quote("Eurref"),Rules.N(Eur),Rules.Quote("nuUr"),Rules.N(NuUr),
-                Rules.Quote("powerm"),Rules.N(M),Rules.Quote("pRef"),Rules.N(Pref),Rules.Quote("G0ref"),Rules.N(G0),Rules.Quote("gamma07"),Rules.N(Gamma07),
-                Rules.Quote("Rf"),Rules.N(Rf),Rules.Quote("K0nc"),Rules.N(1-Math.Sin(phi)),Rules.Quote("OCR"),Rules.N(Ocr),Rules.Quote("POP"),"0"});
+                Rules.Quote("E50Ref"),Rules.N(E50),Rules.Quote("EOedRef"),Rules.N(Eoed),Rules.Quote("EURRef"),Rules.N(Eur),Rules.Quote("nuUR"),Rules.N(NuUr),
+                Rules.Quote("PowerM"),Rules.N(M),Rules.Quote("pRef"),Rules.N(Pref),Rules.Quote("G0Ref"),Rules.N(G0),Rules.Quote("gamma07"),Rules.N(Gamma07),
+                Rules.Quote("RF"),Rules.N(Rf),Rules.Quote("K0NC"),Rules.N(1-Math.Sin(phi)),Rules.Quote("OCR"),Rules.N(Ocr),Rules.Quote("POP"),"0"});
         }
     }
 
@@ -119,7 +119,7 @@ namespace GeoHopper
         {
             if(Kind==MaterialKind.HSsmall)
                 return "soilmat \"Identification\" "+Rules.Quote(Id)+" \"SoilModel\" \"HS small\" \"DrainageType\" \"Drained\""+
-                    " \"UseDefault\" False \"DilatancyCutOff\" False \"gammaUnsat\" "+Rules.N(GammaUnsat)+" \"gammaSat\" "+Rules.N(GammaSat)+
+                    " \"DilatancyCutOff\" False \"gammaUnsat\" "+Rules.N(GammaUnsat)+" \"gammaSat\" "+Rules.N(GammaSat)+
                     " \"cRef\" "+Rules.N(Cohesion)+" \"phi\" "+Rules.N(Phi*180/Math.PI)+" \"psi\" "+Rules.N(Psi*180/Math.PI)+SmallStrain.Parameters(Phi);
             string text = "soilmat \"Identification\" " + Rules.Quote(Id) +
                 " \"SoilModel\" " + Rules.Quote(MohrCoulomb ? "Mohr-Coulomb" : "Linear elastic") +

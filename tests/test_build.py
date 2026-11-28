@@ -67,6 +67,9 @@ class Handler(BaseHTTPRequestHandler):
                 if "ModelType" in tokens:
                     model_type = tokens[tokens.index("ModelType") + 1]
                     ok = ok and model_type.lower().replace(" ", "") in ("planestrain", "axisymmetry")
+            # Reproduce the native rejection of the legacy HSsmall switch.
+            if verb == "soilmat" and '"UseDefault"' in command:
+                ok = False
             objects = []
             if verb == "soilmat":
                 guid = str(uuid.uuid4())
@@ -136,12 +139,12 @@ if __name__ == "__main__":
             material = shlex.split(next(c for c in cmds if c.startswith("soilmat ")))
             props = dict(zip(material[1::2], material[2::2]))
             check("Drained HSsmall selected without legacy elastic properties", props["SoilModel"] == "HS small" and props["DrainageType"] == "Drained" and "Eref" not in props and "nu" not in props)
-            expected = {"E50ref": 30e6, "Eoedref": 30e6, "Eurref": 90e6, "nuUr": .2,
-                        "powerm": .5, "pRef": 100000, "G0ref": 100e6, "gamma07": .0001,
+            expected = {"E50Ref": 30e6, "EOedRef": 30e6, "EURRef": 90e6, "nuUR": .2,
+                        "PowerM": .5, "pRef": 100000, "G0Ref": 100e6, "gamma07": .0001,
                         "gammaUnsat": 0, "gammaSat": 0, "cRef": 1000, "phi": 30, "psi": 0,
-                        "Rf": .9, "K0nc": .5, "OCR": 1, "POP": 0}
+                        "RF": .9, "K0NC": .5, "OCR": 1, "POP": 0}
             check("Every HSsmall physical value transferred in native SI", all(abs(float(props[k])-v) <= max(1e-12, abs(v)*1e-12) for k,v in expected.items()))
-            check("Explicit advanced HSsmall values unlocked", props["UseDefault"] == "False" and props["DilatancyCutOff"] == "False")
+            check("HSsmall omits rejected legacy switch and disables dilatancy cutoff", "UseDefault" not in props and props["DilatancyCutOff"] == "False")
             check("Lab build avoids meshing, phases and standard supports", not any(c.startswith(("mesh ","phase ","setproperties Deformations")) for c in cmds))
             check("Lab build assigns one material to one region", len(state["materials"]) == len(state["regions"]) == 1)
             r = run(server.server_port, folder, scenario="lab", fail="soilmat")

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0.2 - HSsmall material property compatibility
+
+- Remove the legacy UseDefault property rejected by the running PLAXIS version.
+  Keep explicit HSsmall parameter assignments and use current native property casing.
+- Add regression coverage rejecting the obsolete switch; preserve component ports.
+
 ## 0.14.0.1 - Native axisymmetric model type
 
 - Translate the unchanged Grasshopper label Axisymmetric to the native PLAXIS token

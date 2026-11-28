@@ -47,14 +47,14 @@ at G0ref=Gurref is allowed. Friction is positive and below pi/2; 0 <= psi <= phi
 Unit weights are nonnegative and saturated weight is at least unsaturated weight.
 Numeric upper bounds and the Eurref ordering are conservative adapter scope checks.
 
-Advanced defaults are explicitly unlocked (`UseDefault=False`). K0nc is computed as
+Parameters are assigned explicitly without the rejected legacy `UseDefault` switch. K0nc is computed as
 1-sin(phi), POP is zero and dilatancy cut-off is disabled. Other unexposed PLAXIS material
 settings retain native defaults; no complete initial stress state or lab loading path is
 created by this component. HSsmall is not accepted as an existing MC interface material.
 See [WP1 joint test](VIRTUAL-LAB-WP1-TEST.md).
 
 
-Current catalogue: **0.14.0.1**, 25 components. The version notes below explain
+Current catalogue: **0.14.0.2**, 25 components. The version notes below explain
 compatible additions; port tables and the Manual/Automatic section describe current behavior.
 The maintainer reported the excavation demo working after 0.8.0.1. This is workflow
 acceptance, not independent numerical validation. See [validation scope](../tests/VALIDATION.md).

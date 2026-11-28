@@ -1,5 +1,13 @@
 # Validation scope
 
+## HSsmall property compatibility (0.14.0.2)
+
+PLAXIS rejected the legacy UseDefault switch in the native joint test. Remove that
+switch while retaining every explicit physical parameter, and use current native
+property casing. The protocol double now rejects UseDefault. Full build: 489
+assertions passed, 25 embedded icons verified. Native material acceptance and
+read-back remain pending; synthetic tests do not validate vendor material semantics.
+
 ## Native model-type hotfix (0.14.0.1)
 
 The maintainer reported PLAXIS rejecting Axisymmetric and requiring axisymmetry.

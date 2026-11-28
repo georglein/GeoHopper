@@ -1,11 +1,11 @@
 # Virtual laboratory WP1: HSsmall and axisymmetric transfer
 
-Target: 0.14.0.1. This is a material/geometry transfer test, not a triaxial calculation.
+Target: 0.14.0.2. This is a material/geometry transfer test, not a triaxial calculation.
 Keep GH/Rhino/PLAXIS test files outside the repository. The existing wall demo is unchanged.
 
 ## Grasshopper setup
 
-1. After installation, restart Rhino and check GeoHopper version 0.14.0.1. Use metres.
+1. After installation, restart Rhino and check GeoHopper version 0.14.0.2. Use metres.
 2. Create a closed World XY rectangle with corners (0,0), (0.025,0), (0.025,0.10),
    (0,0.10). X is radius: do not centre the rectangle across negative X.
 3. Add Material - HSsmall. Keep its documented synthetic defaults; ID LabSoil.
@@ -53,5 +53,9 @@ confinement and prescribed displacement history.
 ## Reference
 
 The installed PLAXIS 2D 2025 command reference lists HS small material properties including
-E50ref, EOedRef, EURRef, nuUR, PowerM, pRef, G0ref, gamma07, UseDefault, K0NC, RF, OCR and POP.
+E50ref, EOedRef, EURRef, nuUR, PowerM, pRef, G0ref, gamma07, K0NC, RF, OCR and POP.
 [Vendor soil-model scripting reference](https://bentleysystems.service-now.com/community?id=kb_article&sysparm_article=KB0109071).
+
+The legacy UseDefault property is not sent: the running PLAXIS version rejects it.
+Verify all exposed values after transfer, including nuUR, pRef, RF and K0NC.
+Current naming reference: https://bentleysystems.service-now.com/community?id=kb_article_view&sysparm_article=KB0108381

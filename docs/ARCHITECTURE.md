@@ -15,7 +15,7 @@ The Material Quantity core rejects axisymmetric extrusion; no hidden volume conv
 or change to existing result units is introduced. No new backend/server is added.
 
 
-## Current implementation: 0.14.0.1
+## Current implementation: 0.14.0.2
 
 Native Grasshopper geometry -> Region + Material -> Model -> Build Model -> Calculate -> PLAXIS Input / Output viewer
 GeoHopper Connection --------------------------------------------^

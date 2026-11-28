@@ -1,5 +1,13 @@
 # Excavation demo work packages
 
+## WP1 HSsmall property hotfix (0.14.0.2)
+
+Checkpoint: 7d15841. Remove the native-rejected legacy UseDefault switch; retain
+explicit material values and align property casing with the current vendor reference.
+Full build passed 489 assertions and verified 25 icons. Installed through publish.ps1
+with Rhino closed; previous deployment: artifacts/backups/20261128-103956-782.
+Native material transfer and value inspection remain pending in the joint GH test.
+
 ## WP1 native model-type hotfix (0.14.0.1)
 
 Checkpoint: 35a25bd. Translate Axisymmetric to native axisymmetry without changing
