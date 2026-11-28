@@ -1,5 +1,12 @@
 # Changelog
 
+## Example publication
+
+- Include the maintainer-provided retaining-wall Grasshopper definition after password
+  and local-path cleanup and an Octopus reset. Document dependencies and first-run setup.
+- Verify archive readability and unchanged component/source connections after removing
+  a residual saved Folder value. No fresh numerical validation is claimed.
+
 ## Unreleased repository maintenance
 
 - Replace the Grasshopper placeholder description with the retaining-wall optimization
