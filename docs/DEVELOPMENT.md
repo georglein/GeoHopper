@@ -31,7 +31,8 @@ validated source changes. Push to GitHub deliberately when ready. Keep the old s
 checkout as an archive rather than a second active development location.
 
 Automated test code and synthetic fixtures belong in tests/ and remain versioned.
-User demo files are withheld; add reviewed, credential-free examples only when ready.
+The retaining-wall demo is described in [example notes](../examples/README.md).
+Keep private user models outside version control; review additional examples before committing.
 Grasshopper .gh and .ghx files are not ignored globally. Review and stage intended
 examples explicitly; keep private definitions outside the repository or exclude them
 locally using .git/info/exclude.
@@ -107,7 +108,8 @@ user-facing release and add a CHANGELOG entry. Do not change GUIDs to rename a c
   synchronized with changes. Update current summaries instead of appending conflicting states.
 - Label superseded behavior and test instructions as historical and link their replacements.
 - Record only confirmed validation outcomes; documentation maintenance is not a new native test.
-- Keep example placeholders until publication of reviewed examples is explicitly approved.
+- Keep the PLAXIS example placeholder; review additional examples with the maintainer
+  before publication.
 
 ## Compatibility and data
 

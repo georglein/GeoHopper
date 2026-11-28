@@ -90,9 +90,12 @@ the [virtual laboratory WP1 test](docs/VIRTUAL-LAB-WP1-TEST.md).
 
 ## Examples
 
-Grasshopper and PLAXIS demo files are intentionally withheld while they are refined.
-[examples/](examples/README.md) contains placeholders for future reviewed examples.
-No private model, calculation result or password-bearing GH definition is included.
+**Retaining wall optimization:** Explore a parametric retaining wall model connecting
+Grasshopper to PLAXIS 2D through GeoHopper. The demo investigates reducing wall
+displacements and minimizing concrete usage as a measure of material efficiency.
+
+See the [Grasshopper definition](examples/grasshopper/Demo1_RetainingWall.gh) and
+[example notes](examples/README.md).
 
 ## Development and contributions
 

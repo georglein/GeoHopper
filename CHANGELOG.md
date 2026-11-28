@@ -2,6 +2,10 @@
 
 ## Unreleased repository maintenance
 
+- Replace the Grasshopper placeholder description with the retaining-wall optimization
+  demo and its displacement/material-efficiency objectives. Link the definition and
+  example notes; record the remaining setup and validation documentation gaps.
+
 - Remove global .gh and .ghx ignore rules so Grasshopper definitions can be staged
   explicitly. Private models and credentials must still stay outside version control;
   this change does not validate or publish any example.

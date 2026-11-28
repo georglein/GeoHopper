@@ -53,7 +53,10 @@ with Rhino closed. dist is the sole development plugin search folder. Source cha
 documentation, local installation and GitHub publication are separate steps.
 The public repository is https://github.com/georglein/GeoHopper. Push/merge deliberately;
 local commits do not update GitHub. Keep private models and credentials outside Git.
-Examples remain placeholders. Preserve component GUIDs and port order.
+The retaining-wall optimization demo is documented in examples/README.md and uses
+examples/grasshopper/Demo1_RetainingWall.gh. It explores wall displacement and concrete
+usage objectives; demo-specific setup and numerical validation remain undocumented.
+The PLAXIS example folder remains a placeholder. Preserve component GUIDs and port order.
 
 Read README.md and docs/COMPONENTS.md for current behavior, docs/ARCHITECTURE.md for
 implementation, and docs/WORK-PACKAGES.md for the versioned development history.

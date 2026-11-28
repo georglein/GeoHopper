@@ -14,7 +14,7 @@
 - Build the retaining-wall example interactively with the user. Do not create a fake or unvalidated GH example.
 
 - This directory is the standalone repository root. Do not work in the archived OneDrive checkout.
-- Example files are withheld for now. Keep placeholder folders only until the maintainer explicitly approves an example.
+- The maintainer has designated examples/grasshopper/Demo1_RetainingWall.gh as the retaining-wall optimization demo. Review example files for credentials and private data before committing; do not claim unperformed validation. Keep other example folders as placeholders until explicitly approved.
 - Source and project graphics use MIT; retain third-party notices and never redistribute vendor libraries.
 
 ## Documentation is part of implementation

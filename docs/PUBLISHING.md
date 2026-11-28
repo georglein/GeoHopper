@@ -16,8 +16,10 @@ separate operations. A local commit or publish.ps1 does not upload anything to G
 6. Review and merge deliberately. GitHub's default README reflects main, not an unmerged
    development branch. A source merge does not install the plugin on the developer PC.
 
-Keep examples/grasshopper and examples/plaxis as placeholders until reviewed examples
-are explicitly approved. Existing MIT attribution and third-party notices must remain.
+The retaining-wall Grasshopper demo is described in [example notes](../examples/README.md).
+Before publishing it, review the definition for credentials and private data and include
+the linked file in the same source update. Keep examples/plaxis as a placeholder until
+a reviewed example is explicitly approved. Retain MIT attribution and third-party notices.
 
 ## Release package
 
