@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased repository maintenance
+
+- Remove global .gh and .ghx ignore rules so Grasshopper definitions can be staged
+  explicitly. Private models and credentials must still stay outside version control;
+  this change does not validate or publish any example.
+
 ## 0.14.0.2 - HSsmall material property compatibility
 
 - Remove the legacy UseDefault property rejected by the running PLAXIS version.

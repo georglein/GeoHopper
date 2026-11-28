@@ -32,6 +32,9 @@ checkout as an archive rather than a second active development location.
 
 Automated test code and synthetic fixtures belong in tests/ and remain versioned.
 User demo files are withheld; add reviewed, credential-free examples only when ready.
+Grasshopper .gh and .ghx files are not ignored globally. Review and stage intended
+examples explicitly; keep private definitions outside the repository or exclude them
+locally using .git/info/exclude.
 
 ## Build
 

@@ -13,11 +13,10 @@ tests/*.exe
 .env
 .env.*
 *.log
-# Private models and saved Grasshopper definitions are not public examples yet.
+# Local runs, Rhino/PLAXIS models and archives.
+# Grasshopper .gh and .ghx files are eligible for tracking; review before staging.
 Runs/
 runs/
-*.gh
-*.ghx
 *.3dm
 *.3dmbak
 *.p2dx*
@@ -25,4 +24,3 @@ runs/
 *.p2d*
 *.p3dx*
 *.zip
-# Future reviewed examples can be allowed explicitly by the maintainer.
